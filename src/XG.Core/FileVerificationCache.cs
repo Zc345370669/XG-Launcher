@@ -38,6 +38,18 @@ public static class FileVerificationCache
     public static async Task<(long Size, string Hash)> ReadAsync(string path, CancellationToken token, bool force = false)
     {
         path = Path.GetFullPath(path);
+        for (var remaining = 2; ; remaining--)
+        {
+            var result = await TryReadAsync(path, token, force);
+            if (result.HasValue) return result.Value;
+            if (remaining == 0) throw new IOException("文件在校验时发生变化，请重试。");
+            await Task.Delay(10, token);
+        }
+    }
+
+    private static async Task<(long Size, string Hash)?> TryReadAsync(string path, CancellationToken token, bool force)
+    {
+        token.ThrowIfCancellationRequested();
         // 跟随文件符号链接取得实际目标，使元数据和读取流描述同一个文件。
         var info = new FileInfo(path);
         if (info.LinkTarget != null && info.ResolveLinkTarget(true) is FileInfo target) info = target;
@@ -53,8 +65,10 @@ public static class FileVerificationCache
         var hash = Convert.ToHexString(await SHA256.HashDataAsync(input, token));
         Interlocked.Increment(ref reads);
         info.Refresh();
-        if (info.Length != size || info.LastWriteTimeUtc.Ticks != written || info.CreationTimeUtc.Ticks != created || generation != generations.GetValueOrDefault(path))
+        if (info.Length != size || info.LastWriteTimeUtc.Ticks != written || info.CreationTimeUtc.Ticks != created)
             throw new IOException("文件在校验时发生变化，请重试。");
+        // The watcher may deliver an earlier write after the read starts. Discard the digest and verify again.
+        if (generation != generations.GetValueOrDefault(path)) return null;
         if (cache.Count > 32768) cache.Clear();
         cache[path] = new(size, written, created, generation, hash);
         return (size, hash);

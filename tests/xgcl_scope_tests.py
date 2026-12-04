@@ -19,8 +19,11 @@ class ScopeTests(unittest.TestCase):
   with tempfile.TemporaryDirectory() as output:
    subprocess.run([sys.executable,str(R/'scripts/prepare-single-exe.py'),output],check=True,capture_output=True)
    with zipfile.ZipFile(Path(output)/'Compliance.zip') as archive:
-    for folder in ['licenses','licensing','third-party']:
+    for folder in ['licenses','third-party']:
      for file in (R/folder).rglob('*'):
       if file.is_file():self.assertEqual(file.read_bytes(),archive.read(file.relative_to(R).as_posix()))
     self.assertEqual((R/'LICENSE').read_bytes(),archive.read('LICENSE'))
+    self.assertIn('licensing/history/LICENSE-GPL-3.0.txt',archive.namelist())
+    self.assertNotIn('docs/UPDATES.md',archive.namelist())
+    self.assertNotIn('licensing/APPLICATION-RELICENSING-CHECKLIST.json',archive.namelist())
 if __name__=='__main__':unittest.main()

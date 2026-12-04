@@ -29,7 +29,15 @@ public sealed partial class MainWindow
             return;
         }
         var transferring = activeResources.Length > 0 || model.Downloads.Items.Any(x => x.State is "等待中" or "连接中" or "下载中" or "校验中" or "安装中");
-        if (!transferring) return;
+        if (!transferring)
+        {
+            if (bars == null || bars.FlushAsync().IsCompleted) return;
+            e.Cancel = true;
+            preparingExit = true;
+            try { await bars.FlushAsync(); exitReady = true; Close(); }
+            finally { preparingExit = false; }
+            return;
+        }
         e.Cancel = true;
         preparingExit = true;
         try
@@ -42,7 +50,7 @@ public sealed partial class MainWindow
             // 先标记恢复状态，再中断传输；暂停任务也会解除等待并释放 Busy，而不是永久拦截关闭。
             var resources = model.Resources.SuspendForExitAsync();
             var downloads = model.Downloads.PauseForExitAsync();
-            await Task.WhenAll(resources, downloads);
+            await Task.WhenAll(resources, downloads, bars.FlushAsync());
             // 任务返回后调用方仍需执行 finally，归还实例占用和恢复/安装入口的维护计数。
             for (var i = 0; i < 100 && (model.Busy.Count != 0 || maintenance != 0); i++) await Task.Delay(10);
             if (model.Busy.Count != 0 || maintenance != 0)

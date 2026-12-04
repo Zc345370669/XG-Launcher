@@ -10,7 +10,7 @@ internal sealed class CatalogIcons(HttpClient http, Action<string> diagnostic, T
     private const int MaxBytes = 500_000;
     private readonly SemaphoreSlim slots = new(3);
     private readonly SemaphoreSlim[] stripes = Enumerable.Range(0, 16).Select(_ => new SemaphoreSlim(1)).ToArray();
-    private readonly Dictionary<Uri, byte[]?> cache = new();
+    private readonly Dictionary<Uri, (byte[]? Image, DateTimeOffset Expiry)> cache = new();
 
     public async Task<Bitmap?> LoadAsync(string? source, CancellationToken cancellationToken)
     {
@@ -26,13 +26,23 @@ internal sealed class CatalogIcons(HttpClient http, Action<string> diagnostic, T
             {
                 byte[]? thumbnail;
                 bool found;
-                lock (cache) found = cache.TryGetValue(url, out thumbnail);
+                lock (cache)
+                {
+                    found = cache.TryGetValue(url, out var entry) && entry.Expiry > DateTimeOffset.UtcNow;
+                    thumbnail = entry.Image;
+                }
                 if (!found)
                 {
                     await slots.WaitAsync(timeout.Token);
                     try
                     {
                         using var response = await http.GetAsync(url, HttpCompletionOption.ResponseHeadersRead, timeout.Token);
+                        if (response.StatusCode is System.Net.HttpStatusCode.NotFound or System.Net.HttpStatusCode.Gone)
+                        {
+                            diagnostic("catalog-icon: missing image");
+                            Store(url, null);
+                            return null;
+                        }
                         response.EnsureSuccessStatusCode();
                         if (response.Content.Headers.ContentLength > MaxBytes) throw new InvalidDataException();
                         await using var input = await response.Content.ReadAsStreamAsync(timeout.Token);
@@ -46,11 +56,7 @@ internal sealed class CatalogIcons(HttpClient http, Action<string> diagnostic, T
                         }
                         thumbnail = await Task.Run(() => Decode(stream.ToArray()), timeout.Token);
                         if (thumbnail == null) diagnostic("catalog-icon: invalid image");
-                        lock (cache)
-                        {
-                            if (cache.Count >= 96) cache.Remove(cache.Keys.First());
-                            cache[url] = thumbnail;
-                        }
+                        Store(url, thumbnail);
                     }
                     finally { slots.Release(); }
                 }
@@ -72,6 +78,15 @@ internal sealed class CatalogIcons(HttpClient http, Action<string> diagnostic, T
         }
     }
 
+    private void Store(Uri url, byte[]? thumbnail)
+    {
+        lock (cache)
+        {
+            if (cache.Count >= 96 && !cache.ContainsKey(url)) cache.Remove(cache.Keys.First());
+            cache[url] = (thumbnail, thumbnail == null ? DateTimeOffset.UtcNow.AddMinutes(5) : DateTimeOffset.MaxValue);
+        }
+    }
+
     internal static byte[]? Decode(byte[] bytes)
     {
         if (bytes.Length < 8) return null;
@@ -80,7 +95,10 @@ internal sealed class CatalogIcons(HttpClient http, Action<string> diagnostic, T
         if (codec == null || codec.Info.Width is < 1 or > 2048 || codec.Info.Height is < 1 or > 2048) return null;
         using var original = new SKBitmap(codec.Info.Width, codec.Info.Height);
         if (codec.GetPixels(original.Info, original.GetPixels()) != SKCodecResult.Success) return null;
-        using var thumbnail = original.Resize(new SKImageInfo(68, 68), SKFilterQuality.Low);
+        var scale = Math.Min(68d / original.Width, 68d / original.Height);
+        var width = Math.Max(1, (int)Math.Round(original.Width * scale));
+        var height = Math.Max(1, (int)Math.Round(original.Height * scale));
+        using var thumbnail = original.Resize(new SKImageInfo(width, height), SKFilterQuality.Low);
         using var encoded = thumbnail?.Encode(SKEncodedImageFormat.Png, 100);
         return encoded?.ToArray();
     }

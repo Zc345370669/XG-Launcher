@@ -21,7 +21,10 @@ internal static class ResponsiveUiTests
         var title = window.GetVisualDescendants().OfType<Grid>().Single(grid => grid.Name == "LauncherTitleBar");
         Check(title.GetVisualDescendants().OfType<Button>().Count(x=>x.IsEffectivelyVisible) == 5, "title bar must contain account, mode switch and three caption buttons");
         Check(title.GetVisualDescendants().OfType<TextBlock>().Any(block => block.Text == "瞎搞启动器"), "Chinese title missing");
-        Check(!title.GetVisualDescendants().OfType<TextBlock>().Any(block => block.Text is "XG Launcher" or "v0.1.0"), "duplicate title text");
+        var brandLabels = title.GetVisualDescendants().OfType<TextBlock>().Where(block => block.IsEffectivelyVisible)
+            .Select(block => block.Text).ToArray();
+        Check(brandLabels.Count(text => text == "瞎搞启动器") == 1 && brandLabels.Count(text => text == "XG Launcher") == 1 &&
+            !brandLabels.Any(text => text?.StartsWith("v0.", StringComparison.Ordinal) == true), "brand labels were duplicated or a version filled the caption");
         Click("最大化");
         Check(window.WindowState == WindowState.Maximized, "maximize button failed");
         Click("还原");
@@ -32,9 +35,9 @@ internal static class ResponsiveUiTests
         Click("模组管理");
         Click("在线下载");
         var mods = Find<CatalogSurface>("ModCatalog");
-        var query = mods.GetVisualDescendants().OfType<TextBox>().First(box => box.Watermark == "搜索模组或项目 ID");
-        var filters = mods.GetVisualDescendants().OfType<UnifiedExpandableSelect>().ToArray();
-        Check(filters.Select(x => x.Title).SequenceEqual(new[] { "版本", "加载器", "来源", "排序", "分类" }), "five uniform filters missing");
+        var query = mods.GetVisualDescendants().OfType<TextBox>().First(box => box.Watermark == "搜索模组名称、作者或 Mod ID…");
+        var filters = mods.GetVisualDescendants().OfType<UnifiedExpandableSelect>().Where(x => x.Name != "ModInstancePicker").ToArray();
+        Check(filters.Select(x => x.Title).SequenceEqual(new[] { "版本", "加载器", "来源", "排序" }), "four restored online filters missing");
         Capture("00-filters");
         var loaderSelect = filters[1];
         var heightBefore = mods.Results.Bounds.Top;
@@ -57,14 +60,14 @@ internal static class ResponsiveUiTests
         Check(versionOptions.ItemCount == 1, "inline list search did not filter");
         Capture("10-version-filtered");
         choiceSearch.Text = "";
-        Click("快照版");
+        Click("快照与测试版");
         Check(versionOptions.ItemsSource!.Cast<object>().Select(x => x.ToString()).SequenceEqual(new[] { "全部", "25w04a" }),
             "snapshot filtering did not follow official metadata");
-        Click("全部");
-        Check(versionOptions.ItemsSource!.Cast<object>().Any(x => Equals(x, "rd-132211")), "historical types were lost from All");
+        Click("历史及其他");
+        Check(versionOptions.ItemsSource!.Cast<object>().Any(x => Equals(x, "rd-132211")), "historical types were lost from the historical filter");
         choiceSearch.RaiseEvent(new KeyEventArgs { RoutedEvent = InputElement.KeyDownEvent, Key = Key.Escape });
         Check(!filters[0].IsOpen, "Escape did not close the overlay");
-        Console.WriteLine("PASS unified five filters, overlay layout, keyboard selection, in-panel search, and Esc");
+        Console.WriteLine("PASS unified four filters, overlay layout, keyboard selection, in-panel search, and Esc");
         query.Text = "sodium";
         Click("搜索");
         WaitFor(() => mods.Rows.Count == 2);
@@ -78,7 +81,7 @@ internal static class ResponsiveUiTests
         CheckCatalogAlignment(mods);
         Capture("02-mods-detail");
         Click("查看 Lithium 详情");
-        WaitFor(() => mods.Details.GetVisualDescendants().OfType<TextBlock>().Any(x => x.Text == "Lithium"));
+        WaitFor(() => mods.Details.GetVisualDescendants().OfType<TextBlock>().Any(x => x.Text?.Contains("Lithium", StringComparison.Ordinal) == true));
         Click("关闭详情");
         Check(!mods.IsDetailOpen && Math.Abs(mods.Results.Bounds.Width - wide) <= 1, "closing pane did not restore width");
 
@@ -207,6 +210,7 @@ internal static class ResponsiveUiTests
         Check(ReferenceEquals(Find<SettingsSurface>("SettingsSurface"), settings), "settings page recreated");
         Click("下载管理");
         var concurrencySelect = window.GetVisualDescendants().OfType<UnifiedExpandableSelect>().Single(x => x.Title == "文件下载并发数");
+        if (concurrencySelect.Bounds.Width <= 120) throw new Exception("Download concurrency caption still uses the truncated width.");
         concurrencySelect.Open();
         Pump();
         Check(concurrencySelect.IsOpen, "download concurrency select could not open");
@@ -299,11 +303,14 @@ internal static class ResponsiveUiTests
         window.Width = 575;
         Pump();
         Click("模组管理");
+        // Saving the new instance selects it and replaces the instance-scoped catalogue.
+        mods = Find<CatalogSurface>("ModCatalog");
+        query = mods.GetVisualDescendants().OfType<TextBox>().First(box => box.Watermark == "搜索模组名称、作者或 Mod ID…");
         query.Text = "sodium";
         Click("搜索");
         WaitFor(() => mods.Rows.Count == 2);
         Click("查看 Sodium 详情");
-        Check(mods.Results.Bounds.Width > 350 && mods.IsDetailOpen, "extra narrow catalogue did not stack its panels");
+        WaitFor(() => mods.Results.Bounds.Width > 350 && mods.IsDetailOpen);
         Capture("24-extra-narrow-catalogue");
         var errorTask = window.ErrorAsync(window, "无法校验下载文件，请重试。");
         WaitFor(() => window.OwnedWindows.OfType<LauncherDialog>().Any(x => x.Title == "操作失败"));
@@ -317,9 +324,11 @@ internal static class ResponsiveUiTests
 
         void CheckCatalogAlignment(CatalogSurface surface)
         {
-            var card = surface.Results.GetVisualDescendants().OfType<Border>().First(x => x.Name == "CatalogResultCard");
+            Control leftAnchor = surface.Name == "ModCatalog"
+                ? surface.GetVisualDescendants().OfType<Grid>().Single(x => x.Name == "ModPageHeading")
+                : surface.Results.GetVisualDescendants().OfType<Border>().First(x => x.Name == "CatalogResultCard");
             var detailFrame = surface.GetVisualDescendants().OfType<Border>().Single(x => x.Name == "CatalogDetailsFrame");
-            var left = card.TranslatePoint(default, surface)?.Y ?? double.MinValue;
+            var left = leftAnchor.TranslatePoint(default, surface)?.Y ?? double.MinValue;
             var right = detailFrame.TranslatePoint(default, surface)?.Y ?? double.MaxValue;
             Check(Math.Abs(left - right) <= 1.1, $"catalog columns misaligned: {left}, {right}");
         }

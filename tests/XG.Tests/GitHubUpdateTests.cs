@@ -20,7 +20,12 @@ internal static class GitHubUpdateTests
         Check(await updates.CheckAsync("0.2.0-alpha.2") == null, "same version incorrectly offered");
         Check(GitHubUpdates.CompareVersions("0.2.0-alpha.10", "0.2.0-alpha.2") > 0 && GitHubUpdates.CompareVersions("0.2.0", "0.2.0-alpha.10") > 0,
             "semantic prerelease comparison wrong");
+        handler.StableRelease = true;
+        var formal = await updates.CheckAsync("0.1.3") ?? throw new Exception("formal package not found");
+        Check(formal.Version == "v0.1.4" && formal.AssetName == "XGLauncher_v0.1.4_win-x64.zip", "formal package filename");
+        Check(await updates.CheckAsync("0.1.4") == null, "same formal version offered");
         var folder = Path.Combine(root, "updater"); Directory.CreateDirectory(folder);
+        Check(File.ReadAllBytes(await updates.DownloadAsync(formal, folder, _ => { })).SequenceEqual(package), "formal package was not verified");
         var archive = await updates.DownloadAsync(release, folder, _ => { });
         Check(File.ReadAllBytes(archive).SequenceEqual(package) && handler.NoPrivateHeaders, "download differs or sent private headers");
         handler.Corrupt = true;
@@ -74,15 +79,17 @@ internal static class GitHubUpdateTests
     private static void Check(bool value, string message) { if (!value) throw new Exception(message); }
     private sealed class Fixture(byte[] package, string digest) : HttpMessageHandler
     {
-        internal bool Corrupt, BadRedirect;
+        internal bool Corrupt, BadRedirect, StableRelease;
         internal bool NoPrivateHeaders = true;
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken token)
         {
             NoPrivateHeaders &= request.Headers.Authorization == null && !request.Headers.Contains("Cookie");
             if (request.RequestUri!.Host == "api.github.com")
             {
-                var release = new { draft = false, tag_name = "v0.2.0-alpha.2", assets = new[] { new { name = "XGLauncher-portable-win-x64.zip", state = "uploaded", size = package.Length,
-                    digest = "sha256:" + digest, browser_download_url = "https://github.com/Zc345370669/XG-Launcher/releases/download/v0.2.0-alpha.2/XGLauncher-portable-win-x64.zip" } } };
+                var tag = StableRelease ? "v0.1.4" : "v0.2.0-alpha.2";
+                var name = StableRelease ? "XGLauncher_v0.1.4_win-x64.zip" : "XGLauncher-portable-win-x64.zip";
+                var release = new { draft = false, tag_name = tag, assets = new[] { new { name, state = "uploaded", size = package.Length,
+                    digest = "sha256:" + digest, browser_download_url = $"https://github.com/Zc345370669/XG-Launcher/releases/download/{tag}/{name}" } } };
                 return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(JsonSerializer.Serialize(new[] { release })) });
             }
             if (BadRedirect) { var redirect = new HttpResponseMessage(HttpStatusCode.Redirect); redirect.Headers.Location = new Uri("https://example.invalid/update"); return Task.FromResult(redirect); }

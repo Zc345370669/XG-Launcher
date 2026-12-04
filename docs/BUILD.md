@@ -1,6 +1,6 @@
 # 构建、测试与发布
 
-使用仓库根目录的 `global.json`（SDK 10.0.404）。应用版本为 v0.1.1；SDK、NuGet和程序集技术版本不应替换成应用版本。目标平台Windows x64，Avalonia版本见项目和锁文件。
+使用仓库根目录的 `global.json`（SDK 10.0.404）。应用版本见 Directory.Build.props；SDK、NuGet和程序集技术版本不应替换成应用版本。目标平台Windows x64，Avalonia版本见项目和锁文件。
 
 ## 干净源码检查
 
@@ -50,4 +50,4 @@ XG_DOTNET=dotnet bash scripts/publish-portable-windows.sh <输出目录>
 
 `.github/workflows/build-windows.yml`使用windows-2025、global.json、锁定恢复、Release构建、全部Python回归、`dotnet test`、XML文档检查、单 EXE 发布和产物上传。仅接受手动/PR触发，contents权限只读，没有创建Tag、Release或推送步骤。静态检查工作流不等于它已在GitHub运行。
 
-Windows 发布脚本先构建内置更新器和完整合规 ZIP，再编译进主 EXE。面向玩家的 Release 资源只需 `XGLauncher.exe`；本轮不执行远程发布。普通开发构建仍可编译测试，Windows 发布必须使用脚本提供完整内置资源。
+Windows 发布脚本先构建内置更新器和完整合规 ZIP，再编译进主 EXE。正式 Release 提供版本化 Windows x64 运行 ZIP 与 SHA256SUMS.txt。普通开发构建仍可编译测试，Windows 发布必须使用脚本提供完整内置资源。

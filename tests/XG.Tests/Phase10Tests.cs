@@ -68,7 +68,7 @@ internal static class Phase10Tests
                 throw new InvalidOperationException("Unexpected dependency URL.");
             var body = System.Text.Json.JsonSerializer.Serialize(new
             {
-                project_id = "dep", id = "dependency-v1", version_number = "1", game_versions = new[] { "1.21.1" },
+                project_id = "dep", id = "dependency-v1", version_type = "release", version_number = "1", game_versions = new[] { "1.21.1" },
                 loaders = new[] { "fabric" },
                 files = new[] { new { filename = "dep.jar", primary = true, url = File("dep").Url, size = 1,
                     hashes = new { sha512 = File("dep").Sha512 } } }

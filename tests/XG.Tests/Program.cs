@@ -6,6 +6,11 @@ using System.Security.Cryptography;
 using XG.Core;
 using CmlLib.Core.Auth;
 
+if (args is ["--beta3-crash-child", var directory, var commit])
+{
+    await Beta3ModsTests.ChildAsync(directory, bool.Parse(commit));
+    return;
+}
 if(args.Contains("--download-bench")){var benchmarkRoot=Path.Combine(Path.GetTempPath(),"xg-benchmark-"+Guid.NewGuid().ToString("N"));try { await IntegratedDownloadTests.RunAsync(benchmarkRoot,true); }finally {Directory.Delete(benchmarkRoot,true);}return;}
 PublicSecurityTests.Run();
 DualModeProgressTests.Run();
@@ -36,6 +41,11 @@ try
     await JavaLocationTests.RunAsync(root);
     await Phase9TransferTests.RunAsync(root);
     await Phase10Tests.RunAsync(root);
+    await BetaModsTests.RunAsync(root);
+    await BetaModBatchTests.RunAsync(root);
+    await Beta3ModsTests.RunAsync(root);
+    await Beta4ModTests.RunAsync(root);
+    await Beta5ModTests.RunAsync(root);
     await Phase11Tests.RunAsync(root);
     await Phase12Tests.RunAsync(root);
     await Phase13Tests.RunAsync(root);

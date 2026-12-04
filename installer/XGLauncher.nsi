@@ -33,7 +33,7 @@ Section
   WriteUninstaller "$INSTDIR\Uninstall.exe"
   CreateShortcut "$SMPROGRAMS\XG Launcher.lnk" "$INSTDIR\XGLauncher.exe"
   WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\XGLauncher" "DisplayName" "XG Launcher"
-  WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\XGLauncher" "DisplayVersion" "0.1.1"
+  WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\XGLauncher" "DisplayVersion" "0.1.4"
   WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\XGLauncher" "UninstallString" '"$INSTDIR\Uninstall.exe"'
   WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\XGLauncher" "InstallLocation" "$INSTDIR"
 SectionEnd

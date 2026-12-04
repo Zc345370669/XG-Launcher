@@ -36,9 +36,11 @@ internal sealed partial class LauncherModel : IDisposable
     public void Dispose() { if (IsDisposed) return; IsDisposed = true; http.Dispose(); }
     public MicrosoftAccounts Accounts { get; }
     public HashSet<Guid> Busy { get; } = [];
-    public LauncherModel(string? root = null, Modrinth? catalog = null, HttpClient? gameMetadata = null)
+    public LauncherModel(string? root = null, Modrinth? catalog = null, HttpClient? gameMetadata = null, HttpClient? downloadTransport = null)
     {
-        http.DefaultRequestHeaders.UserAgent.ParseAdd("XGLauncher/0.1.3");
+        var version = System.Reflection.CustomAttributeExtensions.GetCustomAttribute<System.Reflection.AssemblyInformationalVersionAttribute>(
+            typeof(LauncherModel).Assembly)?.InformationalVersion.Split('+')[0] ?? "0.1.4";
+        http.DefaultRequestHeaders.UserAgent.ParseAdd("XGLauncher/" + version);
         var portable = root is null ? PortableStorage.Resolve() : null;
         PortableSession = portable != null;
         root ??= Path.Combine(portable!, "data");
@@ -53,16 +55,25 @@ internal sealed partial class LauncherModel : IDisposable
         Accounts = new(Store.Root);
         Game = new(gameMetadata ?? http, Store);
         Mods = catalog ?? new(http);
-        Downloads = new(http, root, portable);
+        Downloads = new(downloadTransport ?? http, root, portable);
         Resources = new(root);
         Packs = new(http, Store);
         try { if (File.Exists(SelectionPath)) selection = System.Text.Json.JsonSerializer.Deserialize<Selection>(File.ReadAllText(SelectionPath)) ?? new(null); }
         catch (Exception e) when (e is IOException or System.Text.Json.JsonException) { selection = new(null); }
         try { Instance.ValidatePlayer(selection.Player); } catch (ArgumentException) { selection = selection with { Player = "Player" }; }
-        selected = Store.Entries.FirstOrDefault(x => x.Id == selection.Instance) ?? Store.Entries.FirstOrDefault();
+        selected = Store.Entries.FirstOrDefault(x => x.Id == selection.Instance) ?? Store.Entries.OrderByDescending(i => i.LastPlayed).FirstOrDefault();
     }
 
-    public string ModsFolder(Instance instance) => Path.Combine(Store.GameDirectoryFor(instance), "mods");
+    public string ModsFolder(Instance instance) => Path.GetFullPath(Path.Combine(Store.GameDirectoryFor(instance), "mods"));
+    internal static StringComparer ModPathComparer { get; } = OperatingSystem.IsWindows()
+        ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal;
+
+    internal string? AvailableModsFolder(Instance instance)
+    {
+        try { return ModsFolder(instance); }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException or ArgumentException) { return null; }
+    }
+
     public string[] LocalFiles(Instance instance) =>
         (instance.ReferencedGameDirectory == null || Directory.Exists(instance.ReferencedGameDirectory)) && Directory.Exists(ModsFolder(instance))
         ? Directory.GetFiles(ModsFolder(instance)).Where(p => p.EndsWith(".jar", StringComparison.OrdinalIgnoreCase)

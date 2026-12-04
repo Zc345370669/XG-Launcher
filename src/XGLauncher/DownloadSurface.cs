@@ -14,12 +14,14 @@ internal sealed class DownloadSurface : Grid
 {
     private readonly ContentControl header = new();
     internal ListBox Tasks { get; } = new() {
-        Name = "DownloadTasks", BorderThickness = new(0), Background = Avalonia.Media.Brushes.Transparent,
+        BorderThickness = new(0), Background = Avalonia.Media.Brushes.Transparent,
         ItemTemplate = new FuncDataTemplate<Func<Control>>((factory, _) => factory?.Invoke())
     };
-    internal DownloadSurface()
+    internal DownloadSurface(string name = "DownloadSurface", string listName = "DownloadTasks")
     {
-        Name = "DownloadSurface"; RowDefinitions = new("Auto,*"); Margin = new(18, 14);
+        Name = name; Tasks.Name = listName;
+        Tasks.ItemsPanel = new FuncTemplate<Panel?>(() => new VirtualizingStackPanel());
+        RowDefinitions = new("Auto,*"); Margin = new(18, 14);
         Tasks.Classes.Add("xg-catalog-list");
         // 默认列表项模板可能在任务卡片下再次绘制选中或悬停底色，
         // 任务卡片本身已负责背景和边框，不能再叠加第二块蓝色矩形。
@@ -44,11 +46,17 @@ internal sealed class DownloadSurface : Grid
         ScrollViewer.SetVerticalScrollBarVisibility(Tasks, Avalonia.Controls.Primitives.ScrollBarVisibility.Auto);
         Children.Add(header); Grid.SetRow(Tasks, 1); Children.Add(Tasks);
     }
+    internal void SetHeader(Control heading)
+    {
+        header.Content = heading;
+        header.Margin = new(0, 0, 0, 10);
+    }
+
     internal void Update(Control heading, IReadOnlyList<Func<Control>> cards)
     {
         var scroll = Tasks.GetVisualDescendants().OfType<ScrollViewer>().FirstOrDefault();
         var offset = scroll?.Offset ?? default;
-        header.Content = heading; header.Margin = new(0, 0, 0, 10);
+        SetHeader(heading);
         Tasks.ItemsSource = cards;
         Dispatcher.UIThread.Post(() => {
             var current = Tasks.GetVisualDescendants().OfType<ScrollViewer>().FirstOrDefault();

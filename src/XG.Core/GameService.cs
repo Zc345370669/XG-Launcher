@@ -94,8 +94,7 @@ public sealed partial class GameService(HttpClient http, InstanceStore store)
         {
             var info = x.GetProperty("loader");
             var id = info.GetProperty("version").GetString()!;
-            var stable = info.TryGetProperty("stable", out var marker)
-                ? marker.ValueKind == JsonValueKind.True : StableReleaseId(id);
+            var stable = info.TryGetProperty("stable", out var marker) && marker.ValueKind == JsonValueKind.True;
             return new LoaderVersion(id, stable);
         }).ToArray();
     }

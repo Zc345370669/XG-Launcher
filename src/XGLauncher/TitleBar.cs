@@ -32,14 +32,25 @@ public sealed partial class MainWindow
 
     private Control CreateTitleBar(Image logo)
     {
+        var english = SingleLine("XG Launcher", 12, true);
+        english.Foreground = Muted;
+        english.VerticalAlignment = VerticalAlignment.Center;
+        var chinese = SingleLine("", 17, true);
+        LocalizedView.Preserve(chinese);
+        chinese.Text = "瞎搞启动器";
+        chinese.VerticalAlignment = VerticalAlignment.Center;
+        var brand = Row(logo, chinese, english);
+        brand.Name = "FullBrand";
+        brand.VerticalAlignment = VerticalAlignment.Center;
+        brand.Spacing = 10;
         captionLogo = logo;
         var caption = new Border
         {
             Background = Brushes.Transparent, Padding = new(14, 0, 0, 0),
-            Child = Row(logo, Label("瞎搞启动器", 16, true))
+            Child = brand
         };
-        logo.Width = 32;
-        logo.Height = 28;
+        logo.Width = 43;
+        logo.Height = 31;
         logo.VerticalAlignment = VerticalAlignment.Center;
         caption.PointerPressed += (_, args) =>
         {

@@ -63,6 +63,17 @@ public sealed partial class MainWindow
             themeCards.Add((button, palette.Name)); cards.Children.Add(button);
         }
         ApplyAppearance(false);
-        return Column(SettingRow("语言", language), Label("主题", 17, true), cards);
+        var dragMotion = new CheckBox { Content = Localizer.Text("拖拽排序动画"), IsChecked = bars.Animate };
+        var loading = false;
+        void UpdateMotion()
+        {
+            loading = true;
+            dragMotion.IsChecked = bars.Animate;
+            loading = false;
+        }
+        dragMotion.AttachedToVisualTree += (_, _) => { bars.Loaded += UpdateMotion; UpdateMotion(); };
+        dragMotion.DetachedFromVisualTree += (_, _) => bars.Loaded -= UpdateMotion;
+        dragMotion.IsCheckedChanged += (_, _) => { if (!loading) bars.SetAnimation(dragMotion.IsChecked == true); };
+        return Column(SettingRow("语言", language), Label("主题", 17, true), cards, dragMotion);
     }
 }

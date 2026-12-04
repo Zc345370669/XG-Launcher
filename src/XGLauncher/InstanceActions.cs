@@ -30,6 +30,7 @@ public sealed partial class MainWindow
         { installationStates[instance.Id] = "检查失败"; }
         finally { inspecting.Remove(instance.Id); }
         if (!windowClosed && (IsCompact || section is 0 or 1 or 2)) Refresh();
+        else if (!windowClosed && section == 3) PaintModLaunchBar();
     }
     private string InstanceButton(Instance instance)
     {
@@ -45,6 +46,7 @@ public sealed partial class MainWindow
     }
     private async Task InstancePrimaryAsync(Instance instance)
     {
+        if (ModDirectoryBusy(instance)) throw new InvalidOperationException("此实例正在安装模组，请稍后启动。");
         if (model.InstallationJob(instance) is { } job && model.Resources.CanControl(job.Id))
         {
             focusedDownload = job.Id; section = 4; downloadTab = 0; Refresh(); return;
@@ -67,10 +69,13 @@ public sealed partial class MainWindow
             await AccountsAsync();
             if (model.Accounts.SelectedProfile == null) return;
         }
+        if (ModDirectoryBusy(instance)) throw new InvalidOperationException("此实例正在安装模组，请稍后启动。");
         model.Selected = instance;
         SetStatus("正在检查和准备游戏");
         try
         {
+            if (!await CheckBeforeGameAsync(instance)) { SetStatus("已暂停启动，请先处理模组冲突。"); return; }
+            if (ModDirectoryBusy(instance)) throw new IOException("模组状态正在变更，请稍后启动。");
             await model.LaunchAsync(instance, message => Dispatcher.UIThread.Post(() => SetStatus(message)));
         }
         catch (OperationCanceledException) { SetStatus("准备已取消，可重新启动以继续"); }
@@ -91,6 +96,7 @@ public sealed partial class MainWindow
             if (!important || instanceStatuses.GetValueOrDefault(instance.Id) == message) return;
             instanceStatuses[instance.Id] = message;
             if (IsCompact || section is 0 or 1 or 2) Refresh();
+            else if (section == 3) PaintModLaunchBar();
         }
     }
 
@@ -99,7 +105,7 @@ public sealed partial class MainWindow
         var menu = new ContextMenu { Background = ThemePalette.Panel, Foreground = ThemePalette.Text, BorderBrush = ThemePalette.Line };
         Add("启动游戏", () => InstancePrimaryAsync(instance));
         Add("编辑实例", () => EditAsync(instance));
-        Add("设为安装目标", () => { model.Selected = instance; Refresh(); return Task.CompletedTask; });
+        Add("设为当前实例", () => { model.Selected = instance; Refresh(); return Task.CompletedTask; });
         Add("打开游戏文件夹", () => FolderAsync(null));
         Add("打开 mods 文件夹", () => FolderAsync("mods"));
         Add("打开 saves 文件夹", () => FolderAsync("saves"));
@@ -184,7 +190,7 @@ public sealed partial class MainWindow
 
     private async Task DeleteInstanceAsync(Instance instance)
     {
-        EnsureIdle(instance);
+        EnsureModEditable(instance);
         var dialog = Dialog("删除实例");
         int? choice = null;
         Button Choose(string title, int value) => Action(title, () =>
@@ -192,7 +198,11 @@ public sealed partial class MainWindow
         var explanation = instance.ReferencedGameDirectory == null
             ? $"删除「{instance.Name}」？可保留现有文件，也可同时删除实例目录。"
             : $"移除「{instance.Name}」？原游戏目录及其中的存档和配置将保留。";
-        dialog.SetBody(Label(explanation),
+        bool OwnsSharedFolder() => instance.ReferencedGameDirectory == null && model.AvailableModsFolder(instance) is { } shared &&
+            model.Store.Entries.Any(i => i.Id != instance.Id && LauncherModel.ModPathComparer.Equals(shared, model.AvailableModsFolder(i)));
+        if (OwnsSharedFolder())
+            dialog.SetBody(Label("其他实例仍使用此游戏目录。可以移除记录，游戏文件将保留。"), CloseDialog(dialog), Choose("仅移除记录", 0));
+        else dialog.SetBody(Label(explanation),
             CloseDialog(dialog), Choose("仅移除记录", 0), Choose(instance.ReferencedGameDirectory == null ? "同时删除实例文件" : "清除启动器安装文件", 1));
         await dialog.ShowDialog(this);
         var confirmation = (choice, instance.ReferencedGameDirectory) switch
@@ -202,13 +212,15 @@ public sealed partial class MainWindow
             _ => "再次确认从启动器移除此实例记录？"
         };
         if (choice is not (0 or 1) || !await ConfirmAsync(confirmation)) return;
-        EnsureIdle(instance);
+        EnsureModEditable(instance);
         var path = model.Store.DirectoryFor(instance);
         if (model.Downloads.Items.Any(job => (job.State is "等待中" or "连接中" or "下载中" or "校验中" or "安装中") &&
             Path.GetRelativePath(path, job.Target).Split(Path.DirectorySeparatorChar)[0] != ".."))
             throw new InvalidOperationException("请先停止此实例的下载。");
+        if (choice == 1 && OwnsSharedFolder()) throw new IOException("其他实例仍使用此游戏目录。");
         model.Store.Remove(instance, choice == 1);
-        if (model.Selected?.Id == instance.Id) model.Selected = model.Store.Entries.FirstOrDefault();
+        modChecks.Remove(instance.Id);
+        if (model.Selected?.Id == instance.Id) model.Selected = model.Store.Entries.OrderByDescending(i => i.LastPlayed).FirstOrDefault();
         Refresh();
     }
 }

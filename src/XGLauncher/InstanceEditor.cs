@@ -12,6 +12,7 @@ public sealed partial class MainWindow
 {
     private async Task EditAsync(Instance? existing, string? createTitle = null)
     {
+        if (existing != null && ModDirectoryBusy(existing)) throw new InvalidOperationException("此实例正在安装模组。");
         using var lifetime = new CancellationTokenSource();
         CancellationTokenSource? loaderJob = null;
         var dialog = Dialog(existing is null ? createTitle ?? "创建实例" : "编辑实例", editor: true);
@@ -109,7 +110,8 @@ public sealed partial class MainWindow
             var instance = new Instance(existing?.Id ?? Guid.NewGuid(), title, game!,
                 kind, model.Store.StoreJavaPath(manualJava), mb, w, h, existing?.LastPlayed, existing?.Pack ?? false,
                 kind == "原版" ? null : selected, autoMemory, autoResolution, existing?.ReferencedGameDirectory, existing?.ImportSource);
-            EnsureIdle(instance);
+            EnsureModEditable(instance);
+            if (existing != null && ModDirectoryBusy(existing)) throw new InvalidOperationException("此实例正在安装模组。");
             model.Store.Save(instance);
             installationStates.Remove(instance.Id);
             model.Selected = instance;

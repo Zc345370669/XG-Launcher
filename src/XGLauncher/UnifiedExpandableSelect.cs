@@ -12,6 +12,7 @@ using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Layout;
 using Avalonia.Media;
+using Avalonia.Styling;
 using Avalonia.VisualTree;
 
 namespace XGLauncher;
@@ -44,10 +45,28 @@ public sealed class UnifiedExpandableSelect : UserControl
     public bool IsLoading { get => GetValue(IsLoadingProperty); set => SetValue(IsLoadingProperty, value); }
     public double MaximumOpenHeight { get => GetValue(MaximumOpenHeightProperty); set => SetValue(MaximumOpenHeightProperty, value); }
     public Func<object, string>? DisplayMember { get; init; }
+    internal string? CaptionIcon { get; init; }
+    private double? closedCornerRadius;
+    internal double? ClosedCornerRadius
+    {
+        get => closedCornerRadius;
+        set { closedCornerRadius = value; if (!IsOpen) HeaderCorners(null); }
+    }
+    internal Func<object?, (string Primary, string Secondary, string Extra)?>? HeaderLines { get; init; }
+    internal bool ShortCaption { get => shortCaption; set { if (shortCaption != value) { shortCaption = value; hasShortCaption = true; UpdateTitle(); } } }
+    private bool shortCaption;
+    private bool hasShortCaption;
     public Func<object, object?>? ValueMember { get; init; }
     public Func<object, string>? ItemIcon { get; init; }
     public Func<object, string>? ItemIconLabel { get; init; }
     public bool HideEmptyMessage { get; init; }
+    public bool FixedSelection { get; init; }
+    public bool PreservePopupGeometry { get; set; }
+    private object[]? filterChoiceSource;
+    private string[] filterDisplays = [];
+    private double? longestDisplay;
+    private int shownCount;
+    private int PopupRowHeight => RemoveItemAsync == null ? 34 : 44;
     public bool LiteralItems { get; init; }
     public Func<object, Task>? RemoveItemAsync { get; set; }
     public bool PreferAbove { get; init; }
@@ -125,6 +144,7 @@ public sealed class UnifiedExpandableSelect : UserControl
         Content = closedFrame;
         anchor.Click += async (_, _) =>
         {
+            if (FixedSelection) return;
             if (IsOpen && !auxiliaryOpen) { Close(); return; }
             if (choices.Length == 0 && IsLoading) return;
             if (choices.Length == 0 && EmptyAction != null) { Close(false); await EmptyAction(); return; }
@@ -137,7 +157,11 @@ public sealed class UnifiedExpandableSelect : UserControl
         UpdateTitle();
     }
 
-    private void RefreshLanguage() { UpdateTitle(); UpdateList(); }
+    private void RefreshLanguage()
+    {
+        filterChoiceSource = null; longestDisplay = null;
+        UpdateTitle(); UpdateList();
+    }
 
     private Button Header() => new()
     {
@@ -235,7 +259,10 @@ public sealed class UnifiedExpandableSelect : UserControl
         }
         else
         {
-            anchor.Content = Caption(TwoLineTitle ? value : title);
+            anchor.Content = Caption(TwoLineTitle || shortCaption ? value : title);
+            if (shortCaption) { anchor.Padding = new(5, 0); ToolTip.SetTip(anchor, title); }
+            else if (hasShortCaption) { anchor.Padding = new(10, 0); ToolTip.SetTip(anchor, null); }
+            if (CaptionIcon != null) anchor.Padding = new(6, 5);
             if (AutoContentWidth) Width = Math.Clamp(MeasureText(title) + 54, 100, 290);
         }
         AutomationProperties.SetName(anchor, title);
@@ -258,22 +285,41 @@ public sealed class UnifiedExpandableSelect : UserControl
 
     private Control Caption(string title)
     {
-        var grid = new Grid { ColumnDefinitions = new("*,16"), ColumnSpacing = 8 };
+        var grid = new Grid { ColumnDefinitions = new(FixedSelection ? "*" : "*,14"), ColumnSpacing = shortCaption ? 2 : 4 };
+        if (CaptionIcon != null)
+        {
+            var mark = new Border { Width = 24, Height = 24, Background = ThemePalette.Hover,
+                CornerRadius = new(6), VerticalAlignment = VerticalAlignment.Center,
+                Child = new LucideIcon(CaptionIcon, 17) { Foreground = ThemePalette.Text } };
+            grid.ColumnDefinitions.Insert(0, new ColumnDefinition(GridLength.Auto));
+            grid.Children.Add(mark);
+        }
+        var textColumn = CaptionIcon == null ? 0 : 1;
         var value = new TextBlock { Text = title, Foreground = ThemePalette.Text, TextTrimming = TextTrimming.CharacterEllipsis,
             VerticalAlignment = VerticalAlignment.Center };
         ToolTip.SetTip(value, title);
         if (TwoLineTitle)
         {
+            if (HeaderLines?.Invoke(SelectedItem) is { } linesText)
+            {
+                value.Text = linesText.Secondary;
+                value.IsVisible = linesText.Secondary.Length > 0;
+            }
             value.FontSize = 12;
             value.Foreground = ThemePalette.Muted;
-            var lines = new StackPanel { Spacing = 3, VerticalAlignment = VerticalAlignment.Center, Children = {
-                new TextBlock { Text = Localizer.Text(Title), FontSize = 14, FontWeight = FontWeight.SemiBold,
+            var lines = new StackPanel { Spacing = HeaderLines == null ? 3 : 1, VerticalAlignment = VerticalAlignment.Center, Children = {
+                new TextBlock { Text = HeaderLines?.Invoke(SelectedItem)?.Primary ?? Localizer.Text(Title), FontSize = 13, FontWeight = FontWeight.SemiBold,
                     Foreground = ThemePalette.Text, TextTrimming = TextTrimming.CharacterEllipsis }, value } };
+            if (HeaderLines?.Invoke(SelectedItem) is { Extra.Length: > 0 } extra)
+                lines.Children.Add(new TextBlock { Text = extra.Extra, FontSize = 11, Foreground = ThemePalette.Muted,
+                    TextTrimming = TextTrimming.CharacterEllipsis, MaxLines = 1 });
+            Grid.SetColumn(lines, textColumn);
             grid.Children.Add(lines);
         }
-        else grid.Children.Add(value);
+        else { Grid.SetColumn(value, textColumn); grid.Children.Add(value); }
+        if (FixedSelection) return grid;
         var icon = new LucideIcon(IsOpen ? "chevron-up" : "chevron-down", 16) { VerticalAlignment = VerticalAlignment.Center };
-        Grid.SetColumn(icon, 1); grid.Children.Add(icon); return grid;
+        Grid.SetColumn(icon, textColumn + 1); grid.Children.Add(icon); return grid;
     }
 
     internal void OpenAuxiliary()
@@ -286,7 +332,7 @@ public sealed class UnifiedExpandableSelect : UserControl
     internal void Open()
     {
         var overlay = OverlayLayer.GetOverlayLayer(this);
-        if (IsOpen || !IsEffectivelyEnabled || overlay == null) return;
+        if (FixedSelection || IsOpen || !IsEffectivelyEnabled || overlay == null) return;
         foreach (var other in TopLevel.GetTopLevel(this)!.GetVisualDescendants().OfType<UnifiedExpandableSelect>().Where(x => !ReferenceEquals(x, this) && !IsBelow(x)).ToArray()) other.Close(false);
         Opening?.Invoke(this, EventArgs.Empty);
         layer = overlay;
@@ -381,6 +427,13 @@ public sealed class UnifiedExpandableSelect : UserControl
                 return row;
             })
         };
+        list.ItemsPanel = new FuncTemplate<Panel?>(() => new VirtualizingStackPanel());
+        if (!PreservePopupGeometry)
+        {
+            var rows = new Avalonia.Styling.Style(style => style.OfType<ListBoxItem>());
+            rows.Setters.Add(new Avalonia.Styling.Setter(ListBoxItem.HeightProperty, (double)PopupRowHeight));
+            list.Styles.Add(rows);
+        }
         list.Resources["ListBoxItemPadding"] = new Thickness(10, 6);
         ScrollViewer.SetHorizontalScrollBarVisibility(list, ScrollBarVisibility.Disabled);
         ScrollViewer.SetVerticalScrollBarVisibility(list, ScrollBarVisibility.Auto);
@@ -437,6 +490,7 @@ public sealed class UnifiedExpandableSelect : UserControl
         closedFrame.Opacity = IconOnly ? 1 : 0;
         overlay.LayoutUpdated += Position;
         UpdateTitle(); UpdateList(); Position(null, EventArgs.Empty);
+        if (!IsOpen) return;
         ExpansionChanged?.Invoke(this, EventArgs.Empty);
         if (auxiliaryOpen)
         {
@@ -445,7 +499,7 @@ public sealed class UnifiedExpandableSelect : UserControl
                 controls.OfType<Button>().FirstOrDefault(x => x.IsEffectivelyVisible) as Control)?.Focus();
         }
         else if (search != null) search.Focus();
-        else if (list.IsVisible) list.Focus();
+        else if (list?.IsVisible == true) list.Focus();
         else footer?.Focus();
     }
 
@@ -459,6 +513,15 @@ public sealed class UnifiedExpandableSelect : UserControl
         shield.Width = available.Width; shield.Height = available.Height;
         double desired = HideEmptyMessage && choices.Length == 0 ? 40 :
             Math.Max(46, choices.Length * 44 + (search == null ? 0 : 38) + (FilterLabels.Length > 0 ? 36 : 0) + (FooterText == null ? 0 : 42));
+        if (!PreservePopupGeometry && expansion.Child is Grid body)
+        {
+            var rowsHeight = shownCount > 0 ? shownCount * PopupRowHeight :
+                message?.IsVisible == true ? 34 : 0;
+            var extras = body.Children.Where(c => Grid.GetRow(c) != 3 && c.IsVisible)
+                .Sum(c => c.DesiredSize.Height > 0 ? c.DesiredSize.Height :
+                    Grid.GetRow(c) == 1 ? 36 : Grid.GetRow(c) == 2 ? 36 : 40);
+            desired = Math.Max(2, rowsHeight + extras + 2);
+        }
         if (auxiliaryOpen && expansion.Child is ScrollViewer { Content: Control form })
         {
             form.Measure(new Size(Math.Max(1, Math.Min(available.Width, Math.Max(Bounds.Width, PopupMinimumWidth)) - 2), double.PositiveInfinity));
@@ -480,10 +543,12 @@ public sealed class UnifiedExpandableSelect : UserControl
         if (IconOnly && viewport.Width > 12)
             viewport = new Rect(viewport.X + 6, viewport.Y, viewport.Width - 12, viewport.Height);
         var desiredWidth = Math.Max(Bounds.Width, PopupMinimumWidth);
-        if (AutoContentWidth)
+        if (!PreservePopupGeometry || AutoContentWidth)
         {
+            EnsureDisplayCache();
             var rowChrome = IconOnly ? 104 : 68;
-            desiredWidth = Math.Max(desiredWidth, choices.Select(x => MeasureText(Display(x)) + rowChrome).DefaultIfEmpty(100).Max());
+            longestDisplay ??= filterDisplays.Select(x => MeasureText(x) + rowChrome).DefaultIfEmpty(100).Max();
+            desiredWidth = Math.Max(desiredWidth, longestDisplay.Value);
         }
         var anchorSize = new Size(Math.Min(viewport.Width, desiredWidth), Bounds.Height);
         var position = IconOnly ? new Point(point.X + Bounds.Width - anchorSize.Width, point.Y) : point;
@@ -518,7 +583,9 @@ public sealed class UnifiedExpandableSelect : UserControl
     private void HeaderCorners(bool? up)
     {
         var right = AuxiliaryIcon == null;
-        anchor.CornerRadius = new(up == true ? 0 : 7, right && up != true ? 7 : 0, right && up != false ? 7 : 0, up == false ? 0 : 7);
+        var radius = ClosedCornerRadius ?? 7;
+        anchor.CornerRadius = new(up == true ? 0 : radius, right && up != true ? radius : 0, right && up != false ? radius : 0, up == false ? 0 : radius);
+        if (ClosedCornerRadius != null) closedFrame.CornerRadius = anchor.CornerRadius;
         auxiliary.CornerRadius = new(0, up == true ? 0 : 7, up == false ? 0 : 7, 0);
         auxiliary.VerticalAlignment = VerticalAlignment.Stretch;
     }
@@ -530,12 +597,24 @@ public sealed class UnifiedExpandableSelect : UserControl
     {
         if (list == null || message == null) return;
         var text = search?.Text?.Trim() ?? "";
-        var results = choices.Where(item => (GroupFilter?.Invoke(group, item) ?? true) && Display(item).Contains(text, StringComparison.OrdinalIgnoreCase)).ToArray();
+        EnsureDisplayCache();
+        var results = choices.Where((item, index) => (GroupFilter?.Invoke(group, item) ?? true) &&
+            filterDisplays[index].Contains(text, StringComparison.OrdinalIgnoreCase)).ToArray();
+        shownCount = results.Length;
         list.ItemsSource = results;
         list.SelectedIndex = HideEmptyMessage ? Array.IndexOf(results, SelectedItem) : Math.Max(0, Array.IndexOf(results, SelectedItem));
         message.Text = IsLoading ? "正在加载…" : "无可选项";
         message.IsVisible = results.Length == 0 && (!HideEmptyMessage || choices.Length > 0 || IsLoading);
         list.IsVisible = results.Length > 0;
+        Position(null, EventArgs.Empty);
+    }
+
+    private void EnsureDisplayCache()
+    {
+        if (ReferenceEquals(filterChoiceSource, choices)) return;
+        filterChoiceSource = choices;
+        filterDisplays = choices.Select(Display).ToArray();
+        longestDisplay = null;
     }
 
     private void HandleKeys(object? sender, KeyEventArgs e)

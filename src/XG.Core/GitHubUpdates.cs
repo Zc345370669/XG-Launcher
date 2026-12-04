@@ -33,7 +33,7 @@ public sealed class GitHubUpdates(HttpClient http)
             foreach (var asset in assets.EnumerateArray())
             {
                 var name = asset.GetProperty("name").GetString();
-                if (name != "XGLauncher.exe" && name != "XGLauncher-portable-win-x64.zip" && name != $"XGLauncher_{version}_Windows_x64.zip") continue;
+                if (name == null || !KnownAssetName(version, name)) continue;
                 if (asset.GetProperty("state").GetString() != "uploaded" ||
                     !asset.GetProperty("size").TryGetInt64(out var size) || size < 1 || size > MaxPackage ||
                     !asset.TryGetProperty("digest", out var digestField) || digestField.GetString() is not { } digest ||
@@ -100,7 +100,7 @@ public sealed class GitHubUpdates(HttpClient http)
     private async Task<HttpResponseMessage> SendAsync(Uri uri, CancellationToken token)
     {
         using var request = new HttpRequestMessage(HttpMethod.Get, uri);
-        request.Headers.UserAgent.ParseAdd("XGLauncher/0.1.3");
+        request.Headers.UserAgent.ParseAdd("XGLauncher/0.1.4");
         if (uri.Host == "api.github.com")
         {
             request.Headers.Accept.ParseAdd("application/vnd.github+json");
@@ -116,7 +116,10 @@ public sealed class GitHubUpdates(HttpClient http)
         { if (output.Length + count > limit) throw new InvalidDataException("更新服务数据过大。"); output.Write(buffer, 0, count); }
         return output.ToArray();
     }
-    private static bool SafeAsset(Uri uri, string version, string name) => (name == "XGLauncher.exe" || name == "XGLauncher-portable-win-x64.zip" || name == $"XGLauncher_{version}_Windows_x64.zip") && uri.Scheme == "https" && uri.Host == "github.com" &&
+    private static bool KnownAssetName(string version, string name) =>
+        name is "XGLauncher.exe" or "XGLauncher-portable-win-x64.zip" ||
+        name == $"XGLauncher_{version}_Windows_x64.zip" || name == $"XGLauncher_v{version.TrimStart('v')}_win-x64.zip";
+    private static bool SafeAsset(Uri uri, string version, string name) => KnownAssetName(version, name) && uri.Scheme == "https" && uri.Host == "github.com" &&
         uri.UserInfo.Length == 0 && uri.IsDefaultPort && uri.Query.Length == 0 && uri.Fragment.Length == 0 &&
         uri.AbsolutePath == $"/Zc345370669/XG-Launcher/releases/download/{version}/{name}";
     internal static bool AllowedChannel(string current, string candidate)

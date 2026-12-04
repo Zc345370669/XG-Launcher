@@ -11,7 +11,7 @@ public sealed partial class MainWindow
 {
     private readonly UnifiedExpandableSelect compactInstances = new()
     {
-        Name = "CompactInstances", Title = "已安装游戏", TwoLineTitle = true,
+        Name = "CompactInstances", Title = "已安装游戏", TwoLineTitle = true, PreservePopupGeometry = true,
         PlaceholderText = "暂无已安装游戏", Searchable = true, RemoveIcon = "trash-2", RemoveLabel = "删除实例",
         DisplayMember = value => value is Instance instance ? $"Minecraft {instance.Version} · {instance.Loader} · {instance.Name}" : ""
     };

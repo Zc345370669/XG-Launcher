@@ -33,8 +33,8 @@ internal static class Phase13UiTests
         window.KeyPressQwerty(PhysicalKey.Enter, RawInputModifiers.None); Pump();
         Check(Localizer.Language == "en-US" && !language.IsOpen && File.ReadAllText(Path.Combine(model.Store.Root, "language.json")).Contains("en-US"), "inline English switch/persistence failed");
         Check(ThemePalette.Current.Name == theme, "language switch changed theme");
-        var nav = window.GetVisualDescendants().OfType<Button>().Where(b => b.Height == 40).ToArray();
-        Check(nav.Length == 6 && nav.All(b => b.Content is StackPanel panel && panel.Children.OfType<LucideIcon>().Count() == 1), "localized navigation lost icons or layout");
+        var nav = window.GetVisualDescendants().OfType<Button>().Where(b => b.Classes.Contains("xg-navigation")).ToArray();
+        Check(nav.Length == 6 && nav.All(b => b.Height == 42 && b.Content is StackPanel panel && panel.Children.OfType<LucideIcon>().Count() == 1), "localized navigation lost icons or layout");
         Check(nav.Any(b => AutomationProperties.GetName(b) == "Downloads"), "navigation did not translate");
         AssertEnglish(settings);
         var diagnostic = Localizer.Text("Java 安装或兼容性检查失败：Java 21 未就绪，请在 Java 管理中选择兼容运行时。");

@@ -14,11 +14,11 @@
   "reviewed_files": [
     {
       "path": "src/XGLauncher/MainWindow.cs",
-      "sha256": "e93077ff1f566bf7c019b4404c437be81fef05738f5a72e4409f13d23c9be2c9"
+      "sha256": "b14d828bfaa59c044b30bb6eaebe72bd33e79f49aff66973f1f0b1110c966a96"
     },
     {
       "path": "src/XGLauncher/TitleBar.cs",
-      "sha256": "1e7383226dc36c8bc851937f2bfd58c5b205b2a59efe1079c743508fa6be8ee8"
+      "sha256": "c42e794cf3ce87d88ec953f8eebc577d7b947d5a3d645d74794652032c78a4de"
     },
     {
       "path": "src/XGLauncher/GameImportWizard.cs",
@@ -38,5 +38,8 @@
   "smart_import_note": "Launcher UI source hashes updated for the import workflow and dialog surfaces. Lucide SVG assets and upstream attribution retained.",
   "account_import_ui_review_note": "Local incremental review of GitHub 4e8a01ce: account-specific cache eviction, primary-owner dialogs, import filtering and diagnostics; no third-party implementation or SVG geometry copied. Existing provenance qualifications remain.",
   "v012_local_note": "Current owned-file integrity refresh; user-round.svg added from the same pinned Lucide commit and declared separately in LUCIDE-ASSETS.json. Existing upstream license text and historical qualifications retained.",
-  "v013_source_note": "Reviewed launcher source hashes updated after the caption UI changes. Pinned SVG and license bytes unchanged."
+  "v013_source_note": "Reviewed launcher source hashes updated after the caption UI changes. Pinned SVG and license bytes unchanged.",
+  "v014_beta_note": "Local beta snapshot. Existing third-party resources, notices, and provenance assertions retain their prior scope.",
+  "beta_5_hotfix_note": "Added list and layout-grid from the existing pinned Lucide upstream commit; see LUCIDE-ASSETS.json.",
+  "beta_5_hotfix_2_note": "Added search, list-filter and refresh-cw from the same pinned upstream commit; see LUCIDE-ASSETS.json. Existing brand artwork retained."
 }

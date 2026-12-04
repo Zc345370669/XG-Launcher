@@ -34,7 +34,7 @@ public sealed partial class MainWindow : Window
 
     public MainWindow(string? dataRoot = null) : this(dataRoot, null) { }
 
-    internal MainWindow(string? dataRoot, Modrinth? catalog, HttpClient? gameMetadata = null)
+    internal MainWindow(string? dataRoot, Modrinth? catalog, HttpClient? gameMetadata = null, HttpClient? downloadTransport = null)
     {
         Title = "瞎搞启动器";
         SystemDecorations = SystemDecorations.BorderOnly;
@@ -56,7 +56,7 @@ public sealed partial class MainWindow : Window
         var logo = OfficialLogo(32, 28);
         using var icon = AssetLoader.Open(logoUri);
         Icon = new WindowIcon(icon);
-        try { model = new LauncherModel(dataRoot, catalog, gameMetadata); }
+        try { model = new LauncherModel(dataRoot, catalog, gameMetadata, downloadTransport); }
         catch (Exception ex)
         {
             model = null!;
@@ -83,14 +83,21 @@ public sealed partial class MainWindow : Window
         Localizer.Load(model.Store.Root);
         LoadAppearance();
         var top = CreateTitleBar(logo);
-        var body = new Grid { ColumnDefinitions = new("154,*") };
+        var body = new Grid { ColumnDefinitions = new("154,*"), RowDefinitions = new("*,Auto") };
         var menu = new ScrollViewer { Content = navigation, HorizontalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled };
+        navigation.Spacing = 4;
+        var sidebar = new Grid { Name = "FullSidebar" };
+        sidebar.Children.Add(menu);
         body.Children.Add(new Border { BorderBrush = Line, BorderThickness = new(0,0,1,0),
-            Padding = new(8,12), Child = menu, Background = ThemePalette.Navigation });
+            Padding = new(10,12), Child = sidebar, Background = ThemePalette.Navigation });
+        var footer = CreateModLaunchBar();
+        Grid.SetRow(footer, 1);
+        Grid.SetColumnSpan(footer, 2);
+        body.Children.Add(footer);
         Grid.SetColumn(page, 1); body.Children.Add(page);
         body.SizeChanged += (_, args) =>
         {
-            var width = new GridLength(args.NewSize.Width < 940 ? 124 : 154);
+            var width = new GridLength(args.NewSize.Width < 940 ? 140 : 178);
             if (body.ColumnDefinitions[0].Width != width) body.ColumnDefinitions[0].Width = width;
         };
         var layout = new Grid { RowDefinitions = new("Auto,*") };
@@ -108,10 +115,18 @@ public sealed partial class MainWindow : Window
         layout.Children.Add(modalShade);
         Content = windowShell;
         ApplyAppearance(false);
+        bars = new BarPreferences(Path.Combine(model.Store.Root, "bar-layout.json"), message => status.Text = message);
+        _ = bars.LoadAsync();
+        Opened += (_, _) => _ = RecoverModTransactionsAsync();
         Closed += (_, _) =>
         {
             windowClosed = true;
+            modCheckTimer.Stop();
+            currentModCheck?.Cancel();
+            StopWatchingMods();
             catalogLifetime.Cancel();
+            foreach (var scan in snapshots.Values.Where(scan => scan.Users == 0)) RetireScan(scan);
+            snapshots.Clear();
             catalogLifetime.Dispose();
             model.Dispose();
             model.Accounts.Changed -= AccountsChanged;
@@ -125,6 +140,11 @@ public sealed partial class MainWindow : Window
         model.Resources.ProgressChanged += UpdateResourceProgress;
         model.Resources.Changed += ResourceJobsChanged;
         model.Downloads.Changed += ResourceJobsChanged;
+        modDebounce.Tick += (_, _) =>
+        {
+            modDebounce.Stop();
+            FlushModChanges();
+        };
         UpdateBadge();
         ConfigureTray();
         Opened += async (_, _) =>
@@ -139,6 +159,8 @@ public sealed partial class MainWindow : Window
         };
         Closing += WindowClosing;
         ConfigureUpdates();
+        modCheckTimer.Tick += (_, _) => StartModCheck();
+        Opened += (_, _) => { modCheckTimer.Start(); StartModCheck(); };
         Refresh();
     }
 
@@ -166,7 +188,9 @@ public sealed partial class MainWindow : Window
     private void Refresh()
     {
         if (windowClosed) return;
+        if (IsVisible) StartModCheck();
         UpdateCompact();
+        PaintModLaunchBar();
         if (IsCompact) return;
         if (drawnNavigation != section)
         {
@@ -175,10 +199,10 @@ public sealed partial class MainWindow : Window
             for (var i = 0; i < Nav.Length; i++)
             {
                 var tab = i;
-                var image = new LucideIcon(LucideIcon.Navigation[i], 17) { Foreground = i == section ? ThemePalette.OnAccent : ThemePalette.Text };
-                var item = Action(Nav[i], () => { section = tab; Refresh(); return Task.CompletedTask; }, i == section);
+                var image = new LucideIcon(LucideIcon.Navigation[i], 18) { Foreground = ThemePalette.Text };
+                var item = Action(Nav[i], () => { section = tab; Refresh(); return Task.CompletedTask; });
                 image.VerticalAlignment = VerticalAlignment.Center;
-                var label = Label(Nav[i]);
+                var label = Label(Nav[i], 14, i == section);
                 label.VerticalAlignment = VerticalAlignment.Center;
                 label.TextWrapping = TextWrapping.NoWrap;
                 label.TextTrimming = TextTrimming.CharacterEllipsis;
@@ -192,9 +216,11 @@ public sealed partial class MainWindow : Window
                     UpdateBadge();
                 }
                 item.Content = content;
-                item.Classes.Add(i == section ? "xg-primary" : "xg-navigation");
+                item.Classes.Add("xg-navigation");
+                item.Background = i == section ? ThemePalette.Hover : Brushes.Transparent;
+                item.BorderThickness = new(0);
                 Avalonia.Automation.AutomationProperties.SetName(item, Nav[i]);
-                item.Height = 40;
+                item.Height = 42;
                 item.Padding = new(10, 0);
                 item.HorizontalAlignment = HorizontalAlignment.Stretch;
                 ToolTip.SetTip(item, Localizer.Text(Nav[i]));
@@ -213,7 +239,7 @@ public sealed partial class MainWindow : Window
         {
             0 => Home(), 1 => Personal(), 2 => Packs(), 3 => Mods(), 4 => Queue(), _ => Settings()
         };
-        page.Content = view is CatalogSurface or SettingsSurface or DownloadSurface ? view : PageViewport(view);
+        page.Content = view is CatalogSurface or SettingsSurface or DownloadSurface || view.Name is "InstalledModsSurface" or "ModUpdatesSurface" ? view : PageViewport(view);
     }
 
     private static ScrollViewer PageViewport(Control content) => new()

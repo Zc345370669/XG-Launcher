@@ -89,7 +89,7 @@ internal sealed class LucideIcon : Control
     {
         "启动游戏" => "play", "编辑实例" => "pencil", "复制实例" => "copy", "删除实例" => "trash",
         "备份实例" or "创建备份" => "archive", "恢复备份" => "folder-archive", "查看游戏日志" or "查看加载器日志" or "查看日志" => "file-text",
-        "设为安装目标" => "download",
+        "设为当前实例" => "circle-check",
         _ => "folder-open"
     };
 }

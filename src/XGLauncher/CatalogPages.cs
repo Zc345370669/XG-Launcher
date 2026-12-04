@@ -4,6 +4,7 @@ using System.Diagnostics;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Layout;
+using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using XG.Core;
 
@@ -11,140 +12,94 @@ namespace XGLauncher;
 
 public sealed partial class MainWindow
 {
-    private Control Tabs(string[] names, int selected, Action<int> update)
+    private BarPreferences bars = null!;
+    private static readonly (string Id, string Text)[] ModTabs = [("installed","已安装"), ("online","在线下载"), ("updates","更新")];
+    private static readonly (string Id, string Text)[] PackTabs = [("market","整合包市场"), ("local","本地整合包")];
+    private static readonly (string Id, string Text)[] DownloadTabs = [("active","下载中"), ("complete","已完成"), ("failed","失败")];
+
+    private Control Tabs(string page, (string Id, string Text)[] names, int selected, Action<int> update)
     {
-        var tabs = new WrapPanel();
-        for (var i = 0; i < names.Length; i++)
+        var items = names.Select((item, index) =>
         {
-            var index = i;
-            var tab = Action(names[i], () => { update(index); Refresh(); return Task.CompletedTask; }, i == selected);
-            tab.Margin = new(0, 0, 6, 5);
-            tabs.Children.Add(tab);
-        }
-        return tabs;
+            var tab = Action(item.Text, () => { update(index); Refresh(); return Task.CompletedTask; }, index == selected);
+            if (page == "mods" && item.Id == "updates")
+            {
+                Avalonia.Automation.AutomationProperties.SetName(tab, "模组更新");
+                updateTabButtons.Add(new(tab));
+                SetModUpdateTabCaption();
+            }
+            if (page == "mods")
+            {
+                tab.Padding = new(9, 4);
+                tab.MinHeight = 29;
+                tab.CornerRadius = new(15);
+                tab.Margin = new(0, 0, 3, 0);
+                tab.Foreground = ThemePalette.Text;
+                tab.Background = index == selected ? ThemePalette.Hover : Brushes.Transparent;
+                tab.BorderThickness = index == selected ? new(1) : new(0);
+                tab.Classes.Remove("xg-primary");
+                tab.Tag = item.Id switch { "online" => "download", "installed" => "circle-check", _ => "refresh-cw" };
+                DrawModTab(tab, compact: false);
+                if (item.Id == "installed")
+                {
+                    Avalonia.Automation.AutomationProperties.SetName(tab, "已安装模组");
+                    BindInstalledCount(tab);
+                }
+            }
+            else tab.Margin = new(0, 0, 6, 5);
+            return (item.Id, (Control)tab);
+        }).ToArray();
+        return new SortableBar(page + ".tabs", bars, items, page == "mods" ? ["online", "installed", "updates"] : null);
     }
 
-    private Control Mods()
+    private static void DrawModTab(Button tab, bool compact)
     {
-        if (modTab == 1) return OnlineCatalog(false);
-        var root = Column(Label("模组管理", 22, true),
-            Tabs(["已安装模组", "在线下载", "模组更新"], modTab, i => modTab = i));
-        root.Children.Add(modTab switch
+        tab.Padding = compact ? new(6, 4) : new(9, 4);
+        tab.Margin = compact ? new(0, 0, 1, 0) : new(0, 0, 3, 0);
+        tab.ContentTemplate = new Avalonia.Controls.Templates.FuncDataTemplate<string>((text, _) =>
         {
-            0 => Installed(), _ => Updates()
+            var label = new TextBlock { Text = text, FontWeight = FontWeight.SemiBold, VerticalAlignment = VerticalAlignment.Center };
+            return !compact && tab.Tag is string icon ? Row(new LucideIcon(icon, 13) { VerticalAlignment = VerticalAlignment.Center }, label) : label;
         });
-        return root;
     }
 
-    private Control Installed()
+    private void BindInstalledCount(Button tab)
     {
-        if (model.Selected is not { } instance) return Label("请先选中游戏实例");
-        var root = Column(Action("导入模组", async () =>
-        {
-            EnsureIdle(instance);
-            var files = await StorageProvider.OpenFilePickerAsync(new()
-            {
-                Title = Localizer.Text("选择模组"), AllowMultiple = true, FileTypeFilter = [new("JAR") { Patterns = ["*.jar"] }]
-            });
-            EnsureIdle(instance);
-            var paths = files.Select(file => file.TryGetLocalPath()).OfType<string>().ToArray();
-            if (paths.Length == 0) return;
-            var directory = model.ModsFolder(instance);
-            var failures = new List<string>();
-            var added = 0;
-            var skipped = 0;
-            foreach (var path in paths)
-            {
-                try
-                {
-                    if (LocalMods.Import(path, directory)) added++;
-                    else skipped++;
-                }
-                catch (Exception error) when (error is IOException or InvalidDataException or UnauthorizedAccessException)
-                {
-                    failures.Add($"{Path.GetFileName(path)}：{error.Message}");
-                }
-            }
-            Refresh();
-            var summary = Dialog("模组导入结果");
-            summary.SetBody(Label($"已导入 {added} 个，已存在 {skipped} 个，失败 {failures.Count} 个。"
-                + (failures.Count == 0 ? "" : "\n" + string.Join("\n", failures))), CloseDialog(summary, "关闭"));
-            await summary.ShowDialog(this);
-        }, true));
-        var installed = model.Store.Entries
-            .Select(item => (Instance: item, Files: model.LocalFiles(item)))
-            .Where(item => item.Files.Length > 0)
-            .ToArray();
-        root.Name = "InstalledModsList";
-        root.Children.Add(Label($"导入目标：{instance.Name}", 12));
-        if (installed.Length == 0)
-        {
-            root.Children.Add(Label("暂无已安装模组"));
-            return root;
-        }
+        CancellationTokenSource? active = null;
+        tab.AttachedToVisualTree += (_, _) => { ModFilesChanged += Load; Load(); };
+        tab.DetachedFromVisualTree += (_, _) => { ModFilesChanged -= Load; active?.Cancel(); };
 
-        foreach (var version in installed.GroupBy(item => item.Instance.Version)
-            .OrderByDescending(group => group.Any(item => item.Instance.Id == instance.Id))
-            .ThenByDescending(group => group.Key, StringComparer.OrdinalIgnoreCase))
+        async void Load()
         {
-            root.Children.Add(Label($"Minecraft {version.Key}", 17, true));
-            foreach (var (owner, files) in version)
+            active?.Cancel();
+            var instances = ModInstanceFolders().GroupBy(item => item.Folder, LauncherModel.ModPathComparer)
+                .Select(group => group.First().Instance).ToArray();
+            tab.Content = "已安装 …";
+            using var request = CancellationTokenSource.CreateLinkedTokenSource(catalogLifetime.Token);
+            active = request;
+            try
             {
-                root.Children.Add(Label($"{owner.Name} · {owner.Loader} · {files.Length} 个模组", 12, localize: false));
-                foreach (var file in files.OrderBy(file => file, StringComparer.OrdinalIgnoreCase))
+                var counts = await Task.WhenAll(instances.Select(async instance =>
                 {
-                    var disabled = file.EndsWith(".disabled", StringComparison.OrdinalIgnoreCase);
-                    var card = Frame(Header(Path.GetFileName(file), Row(
-                        Action(disabled ? "启用" : "禁用", () =>
-                        {
-                            EnsureIdle(owner);
-                            File.Move(file, disabled ? file[..^9] : file + ".disabled");
-                            Refresh(); return Task.CompletedTask;
-                        }), Action("卸载", async () =>
-                        {
-                            if (!await ConfirmAsync("卸载 " + Path.GetFileName(file) + "？")) return;
-                            EnsureIdle(owner); File.Delete(file); Refresh();
-                        }))), new(10));
-                    root.Children.Add(card);
-                }
+                    try { return (int?)(await LocalModMetadataAsync(instance, request.Token)).Length; }
+                    catch (Exception error) when (error is IOException or UnauthorizedAccessException or ArgumentException) { return null; }
+                }));
+                if (request.IsCancellationRequested) return;
+                tab.Content = $"已安装 ({counts.Sum() ?? 0})";
+                ToolTip.SetTip(tab, counts.Any(n => n == null) ? "部分实例的模组目录无法读取。" : null);
             }
+            catch (OperationCanceledException) { }
+            finally { if (ReferenceEquals(active, request)) active = null; }
         }
-        return root;
     }
 
-    private Control Updates()
-    {
-        if (model.Selected is not { } instance) return Label("请先选中游戏实例");
-        var results = Column();
-        return Column(Action("检查 Modrinth 更新", async () =>
-        {
-            results.Children.Clear();
-            results.Children.Add(Label("正在按文件校验值识别模组…"));
-            using var deadline = new CancellationTokenSource(TimeSpan.FromMinutes(2));
-            var installed = await new ModInstallPlanner(model.Mods).IdentifyAsync(model.LocalFiles(instance), deadline.Token);
-            results.Children.Clear();
-            foreach (var item in installed)
-            {
-                if (item.Version is not { ProjectId.Length: > 0 } current)
-                {
-                    results.Children.Add(Label($"{Path.GetFileName(item.Path)} · 无法识别"));
-                    continue;
-                }
-                var project = new Project(current.ProjectId, current.ProjectId, current.ProjectId, "", "", null, 0, false);
-                var latest = (await model.Mods.VersionsAsync(project, instance, deadline.Token))
-                    .FirstOrDefault(value => ModInstallPlanner.Compatible(value, instance));
-                results.Children.Add(Label($"{Path.GetFileName(item.Path)} · {current.Number} · " +
-                    (latest == null ? "无兼容版本" : latest.Id == current.Id ? "已是最新兼容版本" : $"发现版本 {latest.Number}")));
-            }
-            if (installed.Length == 0) results.Children.Add(Label("实例没有已安装模组。"));
-        }), results, Action("打开在线下载", () => { modTab = 1; Refresh(); return Task.CompletedTask; }));
-    }
+    private Control Mods() => modTab == 1 ? OnlineCatalog(false) : GroupedMods(modTab == 2);
 
     private Control Packs()
     {
         if (packTab == 0) return OnlineCatalog(true);
         var root = Column(Label("整合包", 22, true),
-            Tabs(["整合包市场", "本地整合包"], packTab, i => packTab = i));
+            Tabs("packs", PackTabs, packTab, i => packTab = i));
         root.Children.Add(Action("导入整合包", ImportLocalPackAsync, true));
         foreach (var instance in model.Store.Entries.Where(x => x.Pack)) root.Children.Add(InstanceRow(instance));
         if (root.Children.Count == 3) root.Children.Add(Label("暂无本地整合包"));
@@ -224,7 +179,9 @@ public sealed partial class MainWindow
         var modes = new[] { "稳定", "均衡", "高速", "手动" };
         var mode=Picker(modes,Math.Max(0,Array.IndexOf(modes,model.Downloads.Mode)),"下载模式");
         mode.SelectionChanged+=(_,_)=> { if(mode.SelectedItem is string value) { model.Downloads.SetMode(value);limit.SelectedIndex=model.Downloads.Concurrency-1; } };
-        var panel = new WrapPanel { ItemSpacing = 6, Children = { mode, limit, speed } };
+        foreach (var setting in new[] { mode, limit, speed }) setting.AutoContentWidth = true;
+        var panel = new SortableBar("downloads.filters", bars,
+            [("mode", mode), ("parallelism", limit), ("speed", speed)]) { ItemSpacing = 6 };
         panel.AttachedToVisualTree += (_, _) =>
         {
             limit.SelectedIndex = model.Downloads.Concurrency - 1;
@@ -236,6 +193,16 @@ public sealed partial class MainWindow
     private Guid? focusedDownload;
     private DownloadSurface? downloadSurface;
     private readonly Dictionary<Guid, TextBlock> transferPercentControls = [];
+    private readonly Dictionary<Guid, (ProgressBar Bar, TextBlock Percent)> batchControls = [];
+    private readonly HashSet<Guid> expandedModBatches = [];
+
+    private double ModBatchPercent(IEnumerable<Download> jobs)
+    {
+        var files = jobs.ToArray();
+        var total = files.Sum(j => (double)j.File.Size);
+        return total <= 0 ? 0 : files.Sum(j => j.File.Size * (j.State is "已完成" or "等待提交"
+            ? 100.0 : transferProgress.GetValueOrDefault(j.Id).Percent)) / total;
+    }
     private Control Queue()
     {
         var root = Column(Header("下载管理", Action("清理已完成", () =>
@@ -245,13 +212,72 @@ public sealed partial class MainWindow
             Refresh();
             return Task.CompletedTask;
         })),
-            Tabs(["下载中", "已完成", "失败"], downloadTab, i => downloadTab = i));
+            Tabs("downloads", DownloadTabs, downloadTab, i => downloadTab = i));
         root.Children.Add(DownloadSettings());
         var cards = new List<Func<Control>>();
-        var jobs = model.Downloads.Items.Where(x => InDownloadTab(x.State, downloadTab));
-        foreach (var job in jobs)
+        var jobs = model.Downloads.Items;
+        foreach (var job in jobs.Where(j => j.ModBatch == null && InDownloadTab(j.State, downloadTab)))
+            cards.Add(() => RenderModDownload(job));
+        foreach (var group in jobs.Where(j => j.ModBatch != null).GroupBy(j => j.ModBatch!.Value).Reverse())
         {
-            cards.Add(() => {
+            var children = group.ToArray();
+            var state = children.FirstOrDefault(j => InDownloadTab(j.State, 0))?.State ??
+                (children.Any(j => j.State == "失败") ? "失败" : children.All(j => j.State == "已取消") ? "已取消" : "已完成");
+            if (InDownloadTab(state, downloadTab)) cards.Add(() => RenderBatch(group.Key, children, state));
+        }
+
+        Control RenderBatch(Guid id, Download[] files, string state)
+        {
+            var rootJob = files.FirstOrDefault(j => j.Category is "模组" or "模组更新") ?? files.Last();
+            var title = rootJob.ModProjectId?.StartsWith("batch-", StringComparison.Ordinal) == true ? "批量模组更新" :
+                rootJob.RootVersionId == null ? "本地导入前置" : rootJob.File.Name;
+            var plan = files.LastOrDefault(j => j.BatchPlan != null)?.BatchPlan;
+            var bar = TransferBar();
+            bar.Value = ModBatchPercent(files);
+            var percent = Label($"{Math.Floor(bar.Value):0}%");
+            batchControls[id] = (bar, percent);
+            bar.DetachedFromVisualTree += (_, _) =>
+            {
+                if (batchControls.TryGetValue(id, out var current) && ReferenceEquals(current.Bar, bar))
+                    batchControls.Remove(id);
+            };
+            var details = new Expander { Header = Localizer.Text("安装计划与文件状态"), IsExpanded = expandedModBatches.Contains(id),
+                HorizontalAlignment = HorizontalAlignment.Stretch, Background = ThemePalette.Panel, Foreground = ThemePalette.Text,
+                BorderBrush = ThemePalette.Line, CornerRadius = new(8) };
+            void Fill()
+            {
+                if (details.Content != null) return;
+                var rows = Column();
+                if (!string.IsNullOrEmpty(plan)) rows.Children.Add(Label(plan));
+                foreach (var file in files) rows.Children.Add(RenderModDownload(file));
+                details.Content = rows;
+            }
+            details.PropertyChanged += (_, change) =>
+            {
+                if (change.Property != Expander.IsExpandedProperty) return;
+                if (details.IsExpanded) { expandedModBatches.Add(id); Fill(); }
+                else expandedModBatches.Remove(id);
+            };
+            if (details.IsExpanded) Fill();
+            var actions = new WrapPanel { ItemSpacing = 6 };
+            var active = files.FirstOrDefault(j => j.State is "等待中" or "连接中" or "下载中" or "校验中");
+            if (active != null)
+                actions.Children.Add(Action("暂停", () => { model.Downloads.Pause(active.Id); return Task.CompletedTask; }));
+            else if (files.Any(j => j.State is "已暂停" or "失败"))
+                actions.Children.Add(Action("继续 / 重试", () => RunDownloadAsync(rootJob.Id)));
+            if (files.Any(j => j.State is not ("已完成" or "已取消")))
+                actions.Children.Add(Action("取消", async () =>
+                {
+                    if (!await ConfirmAsync("取消任务并删除未完成的临时文件？")) return;
+                    model.Downloads.Cancel(rootJob.Id);
+                    Refresh();
+                }));
+            return Frame(Column(Label(title,15,true), Label($"{state} · {rootJob.Instance} · {files.Length} 个文件"), actions,
+                ProgressRow(bar, percent), details), new(10));
+        }
+
+        Control RenderModDownload(Download job)
+        {
             var active = job.State is "等待中" or "连接中" or "下载中" or "校验中" or "安装中";
             var action = Action(active ? "暂停" : "继续 / 重试", () =>
             {
@@ -289,7 +315,6 @@ public sealed partial class MainWindow
             return Frame(Column(Label(job.File.Name, 15, true), controls,
                 Label($"{job.Category} · Modrinth · {job.Instance ?? "已有实例"} · {job.File.Size / 1048576.0:0.00} MB"),
                 Label($"当前文件　{job.File.Name} · 文件 {(job.State == "已完成" ? 1 : 0)}/1"), Label(job.State), text, ProgressRow(progress, percentage)), new(10));
-            });
         }
         foreach (var item in model.Resources.MainJobs.Where(x => InDownloadTab(x.State, downloadTab)).Reverse())
         {
@@ -382,12 +407,21 @@ public sealed partial class MainWindow
         row.Children.Add(bar); Grid.SetColumn(percentage, 1); row.Children.Add(percentage); return row;
     }
 
-    private async Task<bool> RunDownloadAsync(Guid id)
+    private async Task<bool> RunDownloadAsync(Guid id, bool stageOnly = false)
     {
         var job = model.Downloads.Items.Single(x => x.Id == id);
+        if (job.ModBatch != null && !stageOnly)
+        {
+            await ResumeModBatchAsync(job);
+            return false;
+        }
+        var mod = job.Category is "模组" or "模组依赖" or "模组更新";
+        if (job.Category == "模组更新" && !stageOnly)
+            throw new InvalidOperationException("请返回原模组详情确认更新后重试。");
+        if (mod) ModImport.NoDirectoryLinks(Path.GetDirectoryName(job.Target)!);
         long? previous = null;
         var timer = Stopwatch.StartNew();
-        var completed = await model.Downloads.RunAsync(id, () => { UpdateBadge(); if (section == 4) Refresh(); },
+        var completed = await model.Downloads.RunAsync(id, () => { UpdateBadge(); ModJobsChanged?.Invoke(); if (section == 4) Refresh(); },
             (bytes, total) =>
             {
                 var speed = previous.HasValue ? Math.Max(0, bytes - previous.Value) / Math.Max(0.001, timer.Elapsed.TotalSeconds) : 0;
@@ -396,6 +430,12 @@ public sealed partial class MainWindow
                 var percent = total > 0 ? Math.Clamp(100.0 * bytes / total, 0, 100) : 0;
                 var text = TransferText(bytes, total, speed);
                 transferProgress[id] = (percent, text);
+                if (job.ModBatch is { } batch && batchControls.TryGetValue(batch, out var aggregate))
+                {
+                    var overall = ModBatchPercent(model.Downloads.Items.Where(j => j.ModBatch == batch));
+                    aggregate.Bar.Value = overall;
+                    aggregate.Percent.Text = $"{Math.Floor(overall):0}%";
+                }
                 if (transferControls.TryGetValue(id, out var shown))
                 {
                     shown.Bar.Value = percent;
@@ -403,11 +443,18 @@ public sealed partial class MainWindow
                     if (transferPercentControls.TryGetValue(id, out var label)) label.Text = $"{Math.Floor(Math.Min(99, percent)):0}%";
                 }
                 status.Text = text;
+                ModJobsChanged?.Invoke();
                 UpdateCompactProgress();
             }, () => model.Store.Entries.Any(x => !model.Busy.Contains(x.Id) &&
                 (job.InstanceId == null || job.InstanceId == x.Id && job.InstanceConfiguration == LauncherModel.GameConfiguration(x)) &&
-                string.Equals(Path.GetDirectoryName(job.Target), model.ModsFolder(x), StringComparison.OrdinalIgnoreCase)));
-        if (completed) { status.Text = "下载完成"; transferProgress.Remove(id); }
+                string.Equals(Path.GetDirectoryName(job.Target), model.ModsFolder(x), StringComparison.OrdinalIgnoreCase)),
+            mod && !stageOnly ? (stage, token) => ValidateModAsync(job, stage, token) : null, stageOnly: stageOnly);
+        if (completed && !stageOnly)
+        {
+            status.Text = "下载完成"; transferProgress.Remove(id);
+            if (job.InstanceId is { } owner) InvalidateMods(owner);
+        }
+        ModJobsChanged?.Invoke();
         if (section is 0 or 4) Refresh();
         return completed;
     }

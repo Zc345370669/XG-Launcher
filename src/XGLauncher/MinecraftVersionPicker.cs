@@ -7,6 +7,7 @@ internal sealed class MinecraftVersionPicker
 {
     private readonly Dictionary<string, string> kinds = new(StringComparer.Ordinal);
     private readonly bool allowAny;
+    private string[] choicesSnapshot = [];
     internal UnifiedExpandableSelect Select { get; }
 
     internal MinecraftVersionPicker(string title, bool allowAny)
@@ -14,9 +15,14 @@ internal sealed class MinecraftVersionPicker
         this.allowAny = allowAny;
         Select = new UnifiedExpandableSelect
         {
-            Title = title, Searchable = true, FilterLabels = ["正式版", "快照版", "全部"],
+            Title = title, PreservePopupGeometry = true, Searchable = true, FilterLabels = ["正式版", "快照与测试版", "历史及其他"],
             GroupFilter = (group, choice) => choice is string version &&
-                (allowAny && version == "全部" || group == 2 || kinds.GetValueOrDefault(version) == (group == 0 ? "release" : "snapshot"))
+                (allowAny && version == "全部" || group switch
+                {
+                    0 => kinds.GetValueOrDefault(version) == "release",
+                    1 => kinds.GetValueOrDefault(version) == "snapshot",
+                    _ => kinds.GetValueOrDefault(version) is not ("release" or "snapshot")
+                })
         };
     }
 
@@ -29,7 +35,11 @@ internal sealed class MinecraftVersionPicker
         foreach (var version in manifest)
             if (kinds.TryAdd(version.Id, version.Type)) choices.Add(version.Id);
         if (previous != null && !choices.Contains(previous)) choices.Add(previous);
-        Select.ItemsSource = choices;
+        if (!choices.SequenceEqual(choicesSnapshot))
+        {
+            choicesSnapshot = choices.ToArray();
+            Select.ItemsSource = choicesSnapshot;
+        }
         Select.SelectedItem = previous ?? (allowAny ? "全部" :
             manifest.FirstOrDefault(version => version.Type == "release")?.Id);
     }

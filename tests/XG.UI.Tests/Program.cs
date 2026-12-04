@@ -30,6 +30,27 @@ try
     await AccountRemovalRegressionTests.RunAsync(temp);
     AppBuilder.Configure<App>().UseSkia().UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false }).SetupWithoutStarting();
     DownloadSummaryTests.Run(Environment.GetEnvironmentVariable("XG_UI_SCREENSHOTS"));
+    if (args.Contains("--release-policy") || args.Contains("--release-live"))
+    {
+        var screenshots = Environment.GetEnvironmentVariable("XG_UI_SCREENSHOTS");
+        if (args.Contains("--release-live")) ReleasePolicyUiTests.RunOnline(temp, screenshots);
+        else ReleasePolicyUiTests.Run(temp, screenshots);
+        return;
+    }
+    if (args.Contains("--hotfix-live") || args.Contains("--hotfix-only"))
+    {
+        HotfixLayoutUiTests.Run(temp, Environment.GetEnvironmentVariable("XG_UI_SCREENSHOTS"), args.Contains("--hotfix-live"));
+        return;
+    }
+    if (args.Contains("--hotfix3-groups"))
+    {
+        var screenshots = Environment.GetEnvironmentVariable("XG_UI_SCREENSHOTS");
+        Beta5ModUiTests.Run(temp, screenshots);
+        Beta4UpdateUiTests.Run(temp, screenshots);
+        InstanceUpdateTransactionsTests.Run(temp);
+        BetaModUiTests.Run(temp, screenshots);
+        return;
+    }
     if (args.Contains("--shutdown-only")) { WindowShutdownTests.Run(temp); return; }
     if (args.Contains("--dual-mode-only")) { DualModeUiTests.Run(temp, Environment.GetEnvironmentVariable("XG_UI_SCREENSHOTS")); return; }
     if (args.Contains("--responsive-stage-only")) { WindowResponsiveStageTests.Run(temp, Environment.GetEnvironmentVariable("XG_UI_SCREENSHOTS")); return; }
@@ -39,7 +60,17 @@ try
     if (args.Contains("--global-ui-only")) { GlobalUiFixTests.Run(temp, Environment.GetEnvironmentVariable("XG_UI_SCREENSHOTS")); return; }
     if (args.Contains("--rail-baseline")) { StageRailAlignmentTests.Baseline(temp, Environment.GetEnvironmentVariable("XG_UI_SCREENSHOTS")); return; }
     if (args.Contains("--stage-rail-only")) { StageRailAlignmentTests.Run(temp, Environment.GetEnvironmentVariable("XG_UI_SCREENSHOTS")); StageNodesFinalTests.Run(temp, Environment.GetEnvironmentVariable("XG_UI_SCREENSHOTS")); StageEndpointTests.Run(Environment.GetEnvironmentVariable("XG_UI_SCREENSHOTS")); return; }
+    if (args.Contains("--beta-mod-only")) { BetaModUiTests.Run(temp, Environment.GetEnvironmentVariable("XG_UI_SCREENSHOTS")); return; }
+    BetaSortUiTests.Run(temp, Environment.GetEnvironmentVariable("XG_UI_SCREENSHOTS"));
+    if (args.Contains("--beta-sort-only")) return;
     IntegratedUiTests.Run(temp);
+    BetaModUiTests.Run(temp, Environment.GetEnvironmentVariable("XG_UI_SCREENSHOTS"));
+    Beta4UpdateUiTests.Run(temp, Environment.GetEnvironmentVariable("XG_UI_SCREENSHOTS"));
+    InstanceUpdateTransactionsTests.Run(temp);
+    ReleasePolicyUiTests.Run(temp, Environment.GetEnvironmentVariable("XG_UI_SCREENSHOTS"));
+    Beta5ModUiTests.Run(temp, Environment.GetEnvironmentVariable("XG_UI_SCREENSHOTS"));
+    HotfixLayoutUiTests.Run(temp, Environment.GetEnvironmentVariable("XG_UI_SCREENSHOTS"), false);
+    if (args.Contains("--beta5-only")) return;
     LucideUiTests.Run(Environment.GetEnvironmentVariable("XG_UI_SCREENSHOTS"));
     if (CatalogIcons.Decode([]) != null || CatalogIcons.Decode("invalid-icon"u8.ToArray()) != null)
         throw new Exception("Invalid catalogue icon was accepted.");
@@ -129,21 +160,16 @@ try
     Click("模组管理");
     Avalonia.Threading.Dispatcher.UIThread.RunJobs();
     AvaloniaHeadlessPlatform.ForceRenderTimerTick();
-    var installedList = window.GetVisualDescendants().OfType<StackPanel>().Single(x => x.Name == "InstalledModsList");
-    var gameVersions = installedList.Children.OfType<TextBlock>().Select(x => x.Text).ToArray();
-    if (!gameVersions.Contains("Minecraft 1.21.1") || !gameVersions.Contains("Minecraft 1.20.1"))
-        throw new Exception("Installed mods were not grouped by Minecraft version.");
-    var installedScroll = installedList.GetVisualAncestors().OfType<ScrollViewer>().First();
-    if (installedScroll.Extent.Height <= installedScroll.Viewport.Height)
-        throw new Exception("Installed mod cards did not contribute to scroll extent.");
-    installedScroll.Offset = new Vector(0, installedScroll.Extent.Height);
-    Avalonia.Threading.Dispatcher.UIThread.RunJobs();
-    AvaloniaHeadlessPlatform.ForceRenderTimerTick();
-    var lastMod = installedList.Children.OfType<Border>().Last();
-    var lastBottom = lastMod.TranslatePoint(new Point(0, lastMod.Bounds.Height), installedScroll);
-    if (lastBottom == null || lastBottom.Value.Y > installedScroll.Bounds.Height || lastBottom.Value.Y < lastMod.Bounds.Height)
-        throw new Exception("The last installed mod could not be scrolled fully into view.");
-    Console.WriteLine("PASS installed mods grouped by game version and last card scrolls fully into view");
+    var installedList = window.GetVisualDescendants().OfType<ListBox>().Single(x => x.Name == "VirtualInstalledMods");
+    var until = DateTime.UtcNow.AddSeconds(8);
+    while (installedList.ItemCount != 18 && DateTime.UtcNow < until)
+    {
+        Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+        AvaloniaHeadlessPlatform.ForceRenderTimerTick();
+        Thread.Sleep(8);
+    }
+    if (installedList.ItemCount != 18) throw new Exception("Installed list includes files outside the selected instance.");
+    Console.WriteLine("PASS installed instance scope excludes the separate Minecraft version and its mods.");
     Directory.Delete(installedMods, true);
     store.Remove(otherVersion, true);
     window.Close();

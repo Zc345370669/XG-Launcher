@@ -24,6 +24,12 @@ internal static class IdleScrollbar
     { if (!controllers.TryGetValue(viewer, out _)) controllers.Add(viewer, new Controller(viewer)); }
     internal static void HorizontalWheel(ScrollViewer viewer)
     { Attach(viewer); controllers.GetValue(viewer, v => new Controller(v)).Horizontal = true; }
+    internal static void KeepVerticalVisible(ScrollViewer viewer)
+    {
+        Attach(viewer);
+        controllers.GetValue(viewer, v => new Controller(v)).ShowVerticalOverflow();
+    }
+
     internal static readonly TimeSpan IdleDelay = TimeSpan.FromMilliseconds(1500);
     private sealed class Controller
     {
@@ -32,13 +38,14 @@ internal static class IdleScrollbar
         private ScrollBar[] bars = [];
         private bool dragging;
         internal bool Horizontal;
+        private bool keepVertical;
         internal Controller(ScrollViewer viewer)
         {
             this.viewer = viewer; viewer.AllowAutoHide = true;
             viewer.TemplateApplied += (_, _) => Configure();
             viewer.AttachedToVisualTree += (_, _) => Configure();
             viewer.DetachedFromVisualTree += (_, _) => { idle.Stop(); dragging = false; Hide(); };
-            viewer.ScrollChanged += (_, e) => { if (e.OffsetDelta != default) Show(); };
+            viewer.ScrollChanged += (_, e) => { if (e.OffsetDelta != default) Show(); else if (keepVertical) Hide(); };
             viewer.PointerEntered += (_, _) => Show(); viewer.PointerMoved += (_, _) => Show();
             viewer.AddHandler(InputElement.PointerWheelChangedEvent, Wheel, RoutingStrategies.Tunnel);
             idle.Tick += (_, _) => { idle.Stop(); if (!dragging) Hide(); };
@@ -71,14 +78,30 @@ internal static class IdleScrollbar
                     if (bar.Orientation == Orientation.Vertical) thumb.Width = 6; else thumb.Height = 6;
                 }
             }
+            if (keepVertical) Hide();
         }
+        internal void ShowVerticalOverflow()
+        {
+            keepVertical = true;
+            Hide();
+        }
+
         private void Show()
         {
             if (!viewer.IsAttachedToVisualTree()) return;
             foreach (var b in bars) { b.Opacity = 1; b.IsHitTestVisible = true; }
             idle.Stop(); if (!dragging) idle.Start();
         }
-        private void Hide() { foreach (var b in bars) { b.Opacity = 0; b.IsHitTestVisible = false; } }
+        private void Hide()
+        {
+            foreach (var bar in bars)
+            {
+                var visible = keepVertical && viewer.IsAttachedToVisualTree() && bar.Orientation == Orientation.Vertical &&
+                    viewer.Extent.Height > viewer.Viewport.Height + .5;
+                bar.Opacity = visible ? 1 : 0;
+                bar.IsHitTestVisible = visible;
+            }
+        }
         private void Wheel(object? sender, PointerWheelEventArgs e)
         {
             var nearest = (e.Source as Visual)?.GetVisualAncestors().Prepend(e.Source as Visual).OfType<ScrollViewer>().FirstOrDefault();

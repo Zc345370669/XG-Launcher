@@ -262,6 +262,41 @@
       "source": "https://raw.githubusercontent.com/lucide-icons/lucide/de8d11aac831d519d2377ff516868244475fac06/icons/user-round.svg",
       "sha256": "84870f26f3faf8da45da84174517519e81b9e8f00319c78954fcbb74f50038a1",
       "bytes": 279
+    },
+    {
+      "name": "list",
+      "path": "src/XGLauncher/Assets/Lucide/list.svg",
+      "source": "https://raw.githubusercontent.com/lucide-icons/lucide/de8d11aac831d519d2377ff516868244475fac06/icons/list.svg",
+      "sha256": "ff97a7379eb962ddc3863bb59f0f45875ac8da91aac8a38a67361e7118d2d627",
+      "bytes": 353
+    },
+    {
+      "name": "layout-grid",
+      "path": "src/XGLauncher/Assets/Lucide/layout-grid.svg",
+      "source": "https://raw.githubusercontent.com/lucide-icons/lucide/de8d11aac831d519d2377ff516868244475fac06/icons/layout-grid.svg",
+      "sha256": "b8903f61d09b1d75e55c71158277d26570962f69c2099446a251871e0a2d6678",
+      "bytes": 416
+    },
+    {
+      "name": "search",
+      "path": "src/XGLauncher/Assets/Lucide/search.svg",
+      "source": "https://raw.githubusercontent.com/lucide-icons/lucide/de8d11aac831d519d2377ff516868244475fac06/icons/search.svg",
+      "sha256": "283d371c2e433817bb9c0c8310caa6c77fa4177c0f4f1168d9c83b97af7389dc",
+      "bytes": 275
+    },
+    {
+      "name": "list-filter",
+      "path": "src/XGLauncher/Assets/Lucide/list-filter.svg",
+      "source": "https://raw.githubusercontent.com/lucide-icons/lucide/de8d11aac831d519d2377ff516868244475fac06/icons/list-filter.svg",
+      "sha256": "36b94082bd7f161244c06a27cdeea647cb99ee5b805183cbeaf7ac3155a7103b",
+      "bytes": 278
+    },
+    {
+      "name": "refresh-cw",
+      "path": "src/XGLauncher/Assets/Lucide/refresh-cw.svg",
+      "source": "https://raw.githubusercontent.com/lucide-icons/lucide/de8d11aac831d519d2377ff516868244475fac06/icons/refresh-cw.svg",
+      "sha256": "2e10dd403c85a24f163d59fc6151aa21147fe9402e1305dfc8979208caee8944",
+      "bytes": 392
     }
   ],
   "aliases": [

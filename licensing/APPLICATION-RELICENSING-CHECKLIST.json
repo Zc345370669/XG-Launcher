@@ -1,5 +1,5 @@
 {
-  "manifest_sha256": "dc29f4d10a5e0cbf5d4f9d61d8bcfa763efd54b5b615ae668a7e331bfa90f613",
+  "manifest_sha256": "d919ed58848ebd16fd654dc64bd2a8e41499b7b70b618a5ff37f81b093bbf948",
   "can_confirm_scope_as_one_manifest": true,
   "decision": "A",
   "copyright_holder_display_name": "XG Launcher (existing public project designation; no natural person or legal entity invented)",
@@ -16,7 +16,7 @@
     },
     {
       "path": "Directory.Build.props",
-      "sha256": "baceea469bbad7fb9807a09e01cc1e42e858b7497e9f7a21b9636a2526bbc3dd",
+      "sha256": "0b619299cfa0794fbde93edf1457928e3bb13449cdfc308783978756c2df94bd",
       "current_project_license_record": "MIT project-owned scope",
       "third_party_copy_identified": false,
       "rights_confirmation": "maintainer declaration recorded; no external developer submissions declared; third-party exclusions remain",
@@ -25,7 +25,7 @@
     },
     {
       "path": "README.md",
-      "sha256": "98a32d7bb0f97fff740acf1cd1fcbc7d903e42f1068efe9351ccd7a739f83717",
+      "sha256": "bd7d52a8cee87e1420969407e7c311438a338df21e7a575dedb5c041253a6427",
       "current_project_license_record": "MIT project-owned scope",
       "third_party_copy_identified": false,
       "rights_confirmation": "maintainer declaration recorded; no external developer submissions declared; third-party exclusions remain",
@@ -61,7 +61,7 @@
     },
     {
       "path": "installer/XGLauncher.nsi",
-      "sha256": "a9a1d9f7ee8d40a7e9f700e62686a7de490a98b1a7ce9c8c8078558ce0c59b89",
+      "sha256": "234d15a16d9a330e49db6f637e7bac55d6006a2499ba16dcbe391caf230377b0",
       "current_project_license_record": "MIT project-owned scope",
       "third_party_copy_identified": false,
       "rights_confirmation": "maintainer declaration recorded; no external developer submissions declared; third-party exclusions remain",
@@ -133,7 +133,7 @@
     },
     {
       "path": "src/XG.Core/Downloads.cs",
-      "sha256": "2800981203b8b3224f28775959ea190a406ee6063c0cb689db6c20718fe5037b",
+      "sha256": "30bfd5b76935879acc6f46571aa43b2db205b0cab03cb16b5fafc5d755d03c34",
       "current_project_license_record": "MIT project-owned scope",
       "third_party_copy_identified": false,
       "rights_confirmation": "maintainer declaration recorded; no external developer submissions declared; third-party exclusions remain",
@@ -151,7 +151,7 @@
     },
     {
       "path": "src/XG.Core/FileVerificationCache.cs",
-      "sha256": "569744f734b8790522c20ed6de3a491b30f9c504a9b9612f703d13e8ce4c94a7",
+      "sha256": "0ae591a35a8dd3739fc27cedaff73570151601f3bc0228743aafd398962b4e9f",
       "current_project_license_record": "MIT project-owned scope",
       "third_party_copy_identified": false,
       "rights_confirmation": "maintainer declaration recorded; no external developer submissions declared; third-party exclusions remain",
@@ -178,7 +178,7 @@
     },
     {
       "path": "src/XG.Core/GameService.cs",
-      "sha256": "a22b5ef6ae6e8c660ae200ff2ef7d91cc3f8c7f3015f152b3e42cce041a028de",
+      "sha256": "1ebc443db9be2117f48eb2de2ae1a80e38492923ef47f8e1f2ad46a9c8792453",
       "current_project_license_record": "MIT project-owned scope",
       "third_party_copy_identified": false,
       "rights_confirmation": "maintainer declaration recorded; no external developer submissions declared; third-party exclusions remain",
@@ -304,7 +304,7 @@
     },
     {
       "path": "src/XG.Core/ModInstallPlanner.cs",
-      "sha256": "594c2633e1f5f67318c636dd66daffd47e8900fff505260752335760fc03847e",
+      "sha256": "f2b31ab94ba4d76069bfccaeb0929c6c215d53f08280462339dc7994d9ae1e4a",
       "current_project_license_record": "MIT project-owned scope",
       "third_party_copy_identified": false,
       "rights_confirmation": "maintainer declaration recorded; no external developer submissions declared; third-party exclusions remain",
@@ -313,7 +313,7 @@
     },
     {
       "path": "src/XG.Core/Modrinth.cs",
-      "sha256": "436e96e4dc9a322690f6bdee65b82333ec02634f73c3745927af162b138413f3",
+      "sha256": "78d4e265750520d4cf4e00e1dc57779149dc58a014c886b0f59d81c8d093d6d7",
       "current_project_license_record": "MIT project-owned scope",
       "third_party_copy_identified": false,
       "rights_confirmation": "maintainer declaration recorded; no external developer submissions declared; third-party exclusions remain",
@@ -385,7 +385,7 @@
     },
     {
       "path": "src/XG.Core/VerifiedTransfer.cs",
-      "sha256": "5b5284950c0b937c2496c9d01d366b1b139216cce8d020be24da9ebb2df071ed",
+      "sha256": "bbe10e6588eb0ac60bef8242899dc9c35ffeda917f98aa532d82f050691675da",
       "current_project_license_record": "MIT project-owned scope",
       "third_party_copy_identified": false,
       "rights_confirmation": "maintainer declaration recorded; no external developer submissions declared; third-party exclusions remain",
@@ -421,7 +421,7 @@
     },
     {
       "path": "src/XGLauncher/AppearanceSettings.cs",
-      "sha256": "d9abe629a963a442e33ab7f4e3ba18dfc4bdfe6d18afa0e9839087144e94d1d2",
+      "sha256": "e80406a7baaa6793c08553f303af643ee99579121acad0d3f194f8a910da07de",
       "current_project_license_record": "MIT project-owned scope",
       "third_party_copy_identified": false,
       "rights_confirmation": "maintainer declaration recorded; no external developer submissions declared; third-party exclusions remain",
@@ -430,7 +430,7 @@
     },
     {
       "path": "src/XGLauncher/CatalogIcons.cs",
-      "sha256": "b00262f0a5134a09a23ab3298f330be6303030085d8489133b8e3d19299b425b",
+      "sha256": "bae556f717643a983414d136661de55421fe68cfa1c6e42fe54660e9bda4bae8",
       "current_project_license_record": "MIT project-owned scope",
       "third_party_copy_identified": false,
       "rights_confirmation": "maintainer declaration recorded; no external developer submissions declared; third-party exclusions remain",
@@ -439,7 +439,7 @@
     },
     {
       "path": "src/XGLauncher/CatalogPages.cs",
-      "sha256": "04c976f18da463a44cdcda9ec47b5e107c7398e2a2349988222bfecb2d442317",
+      "sha256": "361bc358c61b9e8e00ad26ba12ab52eefd61463496020e9302c5e6a5370f6805",
       "current_project_license_record": "MIT project-owned scope",
       "third_party_copy_identified": false,
       "rights_confirmation": "maintainer declaration recorded; no external developer submissions declared; third-party exclusions remain",
@@ -448,7 +448,7 @@
     },
     {
       "path": "src/XGLauncher/CatalogSurface.cs",
-      "sha256": "8f113c03fa3194dc280b813060b7264992441d622a07a1acc7ab2a7e0b71e60e",
+      "sha256": "dcbd4e5a758c3887af9d70ffa625d397a45db2a46aed3515bdd325f86b6bf40e",
       "current_project_license_record": "MIT project-owned scope",
       "third_party_copy_identified": false,
       "rights_confirmation": "maintainer declaration recorded; no external developer submissions declared; third-party exclusions remain",
@@ -475,7 +475,7 @@
     },
     {
       "path": "src/XGLauncher/DownloadSurface.cs",
-      "sha256": "7e19dda4966e42202bd58253df05ac7db55c5d309f782518cee5040e5ebef2fe",
+      "sha256": "408a5a0ffb533acbb0569a819bff43178c45bb622fb6a77c20aec3004cc5816e",
       "current_project_license_record": "MIT project-owned scope",
       "third_party_copy_identified": false,
       "rights_confirmation": "maintainer declaration recorded; no external developer submissions declared; third-party exclusions remain",
@@ -493,7 +493,7 @@
     },
     {
       "path": "src/XGLauncher/IdleScrollbar.cs",
-      "sha256": "761e12b070fc32782cf34afe1e4e4e8dedae5c61b3cde5a6e018535f0a9c797d",
+      "sha256": "af2600e12d328c396d3d0543b6ad3b5d54b215a1b080376a3e9ce123535e4b6c",
       "current_project_license_record": "MIT project-owned scope",
       "third_party_copy_identified": false,
       "rights_confirmation": "maintainer declaration recorded; no external developer submissions declared; third-party exclusions remain",
@@ -502,7 +502,7 @@
     },
     {
       "path": "src/XGLauncher/InstanceActions.cs",
-      "sha256": "4bdb8c65e28efc7165b53d3b03a8b96a187531da80de03cf66dd877a25feedf0",
+      "sha256": "6c1ae26a495474d21b0b46ffe3759c6e61f786db17782a718a2a36a2edefc3c7",
       "current_project_license_record": "MIT project-owned scope",
       "third_party_copy_identified": false,
       "rights_confirmation": "maintainer declaration recorded; no external developer submissions declared; third-party exclusions remain",
@@ -511,7 +511,7 @@
     },
     {
       "path": "src/XGLauncher/InstanceEditor.cs",
-      "sha256": "88423329e816007e620df132bde960997a82e2716213f140d645cd149c6024c2",
+      "sha256": "e9444db83f97b687630cca0046ecf5ac750213ef44afb10ddca44dc2ae8a7d75",
       "current_project_license_record": "MIT project-owned scope",
       "third_party_copy_identified": false,
       "rights_confirmation": "maintainer declaration recorded; no external developer submissions declared; third-party exclusions remain",
@@ -538,7 +538,7 @@
     },
     {
       "path": "src/XGLauncher/LauncherModel.cs",
-      "sha256": "26d80d534427080f52d9d44cd0e74871bcaa822582e132d5265ca4a7bbbf6460",
+      "sha256": "14c7ba35f8524d0a3b55102695af89c617a6873e1acd4c614afb6fee155cb8b1",
       "current_project_license_record": "MIT project-owned scope",
       "third_party_copy_identified": false,
       "rights_confirmation": "maintainer declaration recorded; no external developer submissions declared; third-party exclusions remain",
@@ -592,7 +592,7 @@
     },
     {
       "path": "src/XGLauncher/MainWindow.cs",
-      "sha256": "e93077ff1f566bf7c019b4404c437be81fef05738f5a72e4409f13d23c9be2c9",
+      "sha256": "b14d828bfaa59c044b30bb6eaebe72bd33e79f49aff66973f1f0b1110c966a96",
       "current_project_license_record": "MIT project-owned scope",
       "third_party_copy_identified": false,
       "rights_confirmation": "maintainer declaration recorded; no external developer submissions declared; third-party exclusions remain",
@@ -619,7 +619,7 @@
     },
     {
       "path": "src/XGLauncher/MinecraftVersionPicker.cs",
-      "sha256": "77e7cc7a4106364e61cc3de730917f599c00c5564cf8b5b41890e25a9a2d8c8d",
+      "sha256": "5a2ab0260957d00db7a73af2164ba0279d5d03e2115d801896e96f8e90f34556",
       "current_project_license_record": "MIT project-owned scope",
       "third_party_copy_identified": false,
       "rights_confirmation": "maintainer declaration recorded; no external developer submissions declared; third-party exclusions remain",
@@ -646,7 +646,7 @@
     },
     {
       "path": "src/XGLauncher/OnlineCatalog.cs",
-      "sha256": "57bc8f607d7c6c2d456a6cb544ee1407369a1b0a5d444aa0a7772062536bda6d",
+      "sha256": "51fa724db0fde565d9566d83b57557baaa0e2f48cf9fa6db033ef5f4ba4d5d41",
       "current_project_license_record": "MIT project-owned scope",
       "third_party_copy_identified": false,
       "rights_confirmation": "maintainer declaration recorded; no external developer submissions declared; third-party exclusions remain",
@@ -718,7 +718,7 @@
     },
     {
       "path": "src/XGLauncher/TitleBar.cs",
-      "sha256": "1e7383226dc36c8bc851937f2bfd58c5b205b2a59efe1079c743508fa6be8ee8",
+      "sha256": "c42e794cf3ce87d88ec953f8eebc577d7b947d5a3d645d74794652032c78a4de",
       "current_project_license_record": "MIT project-owned scope",
       "third_party_copy_identified": false,
       "rights_confirmation": "maintainer declaration recorded; no external developer submissions declared; third-party exclusions remain",
@@ -727,7 +727,7 @@
     },
     {
       "path": "src/XGLauncher/UnifiedExpandableSelect.cs",
-      "sha256": "2d6bd74aa691840bbef70f57b242ccbb812fc44183a81f9ba7c7bc5453d89ede",
+      "sha256": "93d092330d21d8687a57f33a138e032b51266d5950748792f63f0cd655d58c0d",
       "current_project_license_record": "MIT project-owned scope",
       "third_party_copy_identified": false,
       "rights_confirmation": "maintainer declaration recorded; no external developer submissions declared; third-party exclusions remain",
@@ -772,7 +772,7 @@
     },
     {
       "path": "tests/XG.Tests/Phase10Tests.cs",
-      "sha256": "d9bae5f25ca73f4acec63421909b6fd15e062a7d0beaeacf2fff052e14237424",
+      "sha256": "853433196d8cb8de5ac806b6fd7051e532b55160cd0c5da2157c19056c9a8740",
       "current_project_license_record": "MIT project-owned scope",
       "third_party_copy_identified": false,
       "rights_confirmation": "maintainer declaration recorded; no external developer submissions declared; third-party exclusions remain",
@@ -862,7 +862,7 @@
     },
     {
       "path": "tests/XG.Tests/Program.cs",
-      "sha256": "e76d0bf7937b85961b5c66f179fe8aa58a8127411a62e391b17ca5b4cfa08df7",
+      "sha256": "dd2406a2c59c081a580a135163b87b5af13e3bd9b8ae2b525d6257fd8b958b96",
       "current_project_license_record": "MIT project-owned scope",
       "third_party_copy_identified": false,
       "rights_confirmation": "maintainer declaration recorded; no external developer submissions declared; third-party exclusions remain",
@@ -916,7 +916,7 @@
     },
     {
       "path": "tests/XG.UI.Tests/DirectDownloadTests.cs",
-      "sha256": "09a9651812c3c8b6a91831c2c4ca14a00426b624877f5042f5c5ec243e0e2bdd",
+      "sha256": "67166a1d5b871dfd3a63e20dfed9f72a7caea3eec9879d996203e56860e8ac7c",
       "current_project_license_record": "MIT project-owned scope",
       "third_party_copy_identified": false,
       "rights_confirmation": "maintainer declaration recorded; no external developer submissions declared; third-party exclusions remain",
@@ -943,7 +943,7 @@
     },
     {
       "path": "tests/XG.UI.Tests/Phase13UiTests.cs",
-      "sha256": "2b06f2a68cc82d6bac274208b44e2f609d63afd468abf35e08a3297bcbf6676a",
+      "sha256": "2d82903ba1e7c7ce70cffd60358705a8ac9f70bafa42eacdd37a3aa1f49730d0",
       "current_project_license_record": "MIT project-owned scope",
       "third_party_copy_identified": false,
       "rights_confirmation": "maintainer declaration recorded; no external developer submissions declared; third-party exclusions remain",
@@ -970,7 +970,7 @@
     },
     {
       "path": "tests/XG.UI.Tests/Program.cs",
-      "sha256": "2dc237d98072cf3365d9536e8af42631fc60709635aff318864ee7ca97a85358",
+      "sha256": "ba30ef6f6e0ffaa7805666cf586759864c44cc4325d1c2ba0f8e79db55f8fc30",
       "current_project_license_record": "MIT project-owned scope",
       "third_party_copy_identified": false,
       "rights_confirmation": "maintainer declaration recorded; no external developer submissions declared; third-party exclusions remain",
@@ -979,7 +979,7 @@
     },
     {
       "path": "tests/XG.UI.Tests/ResponsiveUiTests.cs",
-      "sha256": "152660ad00537eb0262861c1faff69539596afefbcea56342fcffd1c3bb9f042",
+      "sha256": "7c792ba9edd3b7b0b5e677bc5a4c11a0893058d30d3407a75c03c229f6d7b1b9",
       "current_project_license_record": "MIT project-owned scope",
       "third_party_copy_identified": false,
       "rights_confirmation": "maintainer declaration recorded; no external developer submissions declared; third-party exclusions remain",
@@ -1033,7 +1033,7 @@
     },
     {
       "path": "src/XGLauncher/CompactMode.cs",
-      "sha256": "b928d72c3dc9aa776b0793971d81bb37bc19a6dcbebd6909284f0723157a90aa",
+      "sha256": "74d194082e96bc6770822a01ca27fe03bc37e612928e4ac68a16373655942d86",
       "current_project_license_record": "MIT project-owned scope",
       "third_party_copy_identified": false,
       "rights_confirmation": "phase17 user-requested MIT continuation; no new independent provenance verification asserted",
@@ -1096,7 +1096,7 @@
     },
     {
       "path": "src/XGLauncher/LucideIcon.cs",
-      "sha256": "cd806849c67e4d75912879dfb6c777c995020ffc04e283532d9335510bbe2e57",
+      "sha256": "abdc3e60d2b26fff65e3a166bdbbff05fa6d922b21113450ee2aaa82f0c3d808",
       "current_project_license_record": "MIT project-owned scope",
       "third_party_copy_identified": false,
       "rights_confirmation": "User-authorized compact final development under existing MIT; no additional independent rights determination",
@@ -1132,7 +1132,7 @@
     },
     {
       "path": "tests/XG.UI.Tests/LucideUiTests.cs",
-      "sha256": "d88b4c98460bba6c9f5a981f15aaf3861b64c54c8624860573758a00e570d9be",
+      "sha256": "09c1b7f248bdc778491be2f84cf2081996b3797e3af6749d58b880a92faad908",
       "current_project_license_record": "MIT project-owned scope",
       "third_party_copy_identified": false,
       "rights_confirmation": "User-authorized compact final development under existing MIT; no additional independent rights determination",
@@ -1240,7 +1240,7 @@
     },
     {
       "path": "docs/BUILD.md",
-      "sha256": "54284099928e4195dad4591dcc89e5b58f9b1957709999b42432c87b6a494c0e",
+      "sha256": "3888bc427ac3a35d74b1ccec514bd474f51354a84599c459d68f20819cd8730c",
       "current_project_license_record": "MIT project-owned scope",
       "third_party_copy_identified": false,
       "rights_confirmation": "User-authorized Alpha release documentation under existing MIT; historical README archived without altered grants",
@@ -1402,7 +1402,7 @@
     },
     {
       "path": "docs/UPDATES.md",
-      "sha256": "683f900f8ab25e879ed96d6e829c85ab331ff9fd17c24105c0c81585c8025daf",
+      "sha256": "18aa78e08e02b97eff7c8eeac629cd89838248c12da1a89111f59f2e23afc8c4",
       "current_project_license_record": "MIT project-owned scope",
       "third_party_copy_identified": false,
       "rights_confirmation": "maintainer declaration recorded; no external developer submissions declared; third-party exclusions remain",
@@ -1411,7 +1411,7 @@
     },
     {
       "path": "src/XG.Core/GitHubUpdates.cs",
-      "sha256": "56b029e9101762fa9777117d118fc2e612ae615b157ef079a88fbbfaa697a339",
+      "sha256": "f63d5adff077726979f29c752c34b0a0569d6bf1bb4c5f8532016b1b6e1b3d2e",
       "current_project_license_record": "MIT project-owned scope",
       "third_party_copy_identified": false,
       "rights_confirmation": "maintainer declaration recorded; no external developer submissions declared; third-party exclusions remain",
@@ -1465,7 +1465,7 @@
     },
     {
       "path": "src/XGLauncher/WindowShutdown.cs",
-      "sha256": "b550c3039d8ad2146bc40bc498084fa76963d119ded2b7818975e626abab15cc",
+      "sha256": "ba32fc411fe48fe125d2910839960cdf7fb0ccf9a2a7942a914456fce04af45f",
       "current_project_license_record": "MIT project-owned scope",
       "third_party_copy_identified": false,
       "rights_confirmation": "maintainer declaration recorded; no external developer submissions declared; third-party exclusions remain",
@@ -1474,7 +1474,7 @@
     },
     {
       "path": "src/XGLauncher/LauncherUpdates.cs",
-      "sha256": "411d959e0edb6469c0d00a3c41cc56491036c20f4201b1a6963be5e9652a871d",
+      "sha256": "987ea8344064f53b7b12a729c84197a4a3306e39c6fb0b9eac2eebaf266943d4",
       "current_project_license_record": "MIT project-owned scope",
       "third_party_copy_identified": false,
       "rights_confirmation": "maintainer declaration recorded; no external developer submissions declared; third-party exclusions remain",
@@ -1492,7 +1492,7 @@
     },
     {
       "path": "tests/XG.Tests/GitHubUpdateTests.cs",
-      "sha256": "a3bba3b6510967cad069987767d26ab573da6bf58fb13c6ba44c47d118336be0",
+      "sha256": "624893710fdb9e059470e07a6fc38b21ce65089c320642651689cfd43498ef4d",
       "current_project_license_record": "MIT project-owned scope",
       "third_party_copy_identified": false,
       "rights_confirmation": "maintainer declaration recorded; no external developer submissions declared; third-party exclusions remain",
@@ -1510,7 +1510,7 @@
     },
     {
       "path": "tests/XG.UI.Tests/LauncherUpdateUiTests.cs",
-      "sha256": "ae875c66df4c240a2c83bd3bb84e6d2266ee98b6292fab653bd3878bed786867",
+      "sha256": "9463cca0e395ea8cded088151b0e8d184e0349350a194219d301a2fbd6e52cdb",
       "current_project_license_record": "MIT project-owned scope",
       "third_party_copy_identified": false,
       "rights_confirmation": "maintainer declaration recorded; no external developer submissions declared; third-party exclusions remain",
@@ -1546,7 +1546,7 @@
     },
     {
       "path": "scripts/prepare-single-exe.py",
-      "sha256": "65aaefcd4af05413fcc59f1b11c87490e034fe9f1e74abd0f97757e32c96f20b",
+      "sha256": "a15313fc39927e680776462e369915ec2f12eb0b33fde81aee674b02f493992e",
       "current_project_license_record": "MIT project-owned scope",
       "third_party_copy_identified": false,
       "rights_confirmation": "maintainer declaration recorded; no external developer submissions declared; third-party exclusions remain",
@@ -1734,18 +1734,6 @@
       "exception_or_contributor_record": null
     },
     {
-      "path": "CHANGELOG_v0.1.2.md",
-      "sha256": "5c494f7a7cc03e8a6f5e4b69bffcabaf0c4922508aef8f1b4376ef16ee24a817",
-      "current_project_license_record": "MIT project-owned incremental work; no third-party relicense or new legal identity assertion",
-      "third_party_copy_identified": false
-    },
-    {
-      "path": "docs/V0.1.2-BASELINE.md",
-      "sha256": "57748853ecd034e4d461b39b88d9ef36b890d0e9334d96962c79d3624130e1db",
-      "current_project_license_record": "MIT project-owned incremental work; no third-party relicense or new legal identity assertion",
-      "third_party_copy_identified": false
-    },
-    {
       "path": "src/XG.Core/DownloadTuning.cs",
       "sha256": "60ec689d13d079896603dffcb06e96c78780cfcc784ee4b87901ab833b1f6214",
       "current_project_license_record": "MIT project-owned incremental work; no third-party relicense or new legal identity assertion",
@@ -1776,10 +1764,247 @@
       "third_party_copy_identified": false
     },
     {
-      "path": "CHANGELOG_v0.1.3.md",
-      "sha256": "82079676d7591dcd3e6714b03ad0e6712e363cfa450e5ba90aaeab9e7b7d3357",
-      "current_project_license_record": "MIT project-owned incremental work; no third-party relicense or new legal identity assertion",
+      "path": "src/XG.Core/ModInventory.cs",
+      "sha256": "f5781d5d28792adea670a17c373f3c63d3f914f31ef000a3af022034bfac7e87",
+      "current_project_license_record": "MIT project-owned incremental work; no third-party relicense",
       "third_party_copy_identified": false
+    },
+    {
+      "path": "src/XG.Core/ModCompatibility.cs",
+      "sha256": "e0c93084a7705cab8d8fd85a170565cacbd0bfcb533bde31c4913645965942c7",
+      "current_project_license_record": "MIT project-owned incremental work; no third-party relicense",
+      "third_party_copy_identified": false
+    },
+    {
+      "path": "src/XGLauncher/ModBeta.cs",
+      "sha256": "bc97231645fcb9e91b82816ed01b8ce9d60a38268cb97d5f7c889edf0af421f1",
+      "current_project_license_record": "MIT project-owned incremental work; no third-party relicense",
+      "third_party_copy_identified": false
+    },
+    {
+      "path": "src/XGLauncher/ModBetaPresentation.cs",
+      "sha256": "11273c49912a48ae2d4a2dca1daf5ffdd2bee5ef532d6155b1fc1bd9794f2744",
+      "current_project_license_record": "MIT project-owned incremental work; no third-party relicense",
+      "third_party_copy_identified": false
+    },
+    {
+      "path": "tests/XG.Tests/BetaModsTests.cs",
+      "sha256": "e4151f8b85a08304e46bdd423e0a66f94e589e0a898ba1a17b03f7d32412adb9",
+      "current_project_license_record": "MIT project-owned incremental work; no third-party relicense",
+      "third_party_copy_identified": false
+    },
+    {
+      "path": "tests/XG.UI.Tests/BetaModUiTests.cs",
+      "sha256": "ff41ec49599e4abf93666c681a59e90688d080149a828d0b49e7afdcab945717",
+      "current_project_license_record": "MIT project-owned incremental work; no third-party relicense",
+      "third_party_copy_identified": false
+    },
+    {
+      "path": "src/XG.Core/ModBatchCommit.cs",
+      "sha256": "ef907a26eaaae08adfa0cac42f80fcd7cdbfbf0fc57731535808feacf740461b",
+      "current_project_license_record": "MIT project-owned scope",
+      "third_party_copy_identified": false,
+      "rights_confirmation": "maintainer declaration recorded; no external developer submissions declared; third-party exclusions remain",
+      "requested_permission": "new project-owned edition MIT; historical and third-party grants untouched",
+      "exception_or_contributor_record": null
+    },
+    {
+      "path": "src/XGLauncher/SortableBar.cs",
+      "sha256": "3b757655872b9128f41504d5a13282f5b7392baedce5da20d59ca8325681c2f0",
+      "current_project_license_record": "MIT project-owned scope",
+      "third_party_copy_identified": false,
+      "rights_confirmation": "maintainer declaration recorded; no external developer submissions declared; third-party exclusions remain",
+      "requested_permission": "new project-owned edition MIT; historical and third-party grants untouched",
+      "exception_or_contributor_record": null
+    },
+    {
+      "path": "tests/XG.Tests/BetaModBatchTests.cs",
+      "sha256": "983458dba2b349931cdf34dd389c02cc9a8cbf4aded9cc6e401267a4255d415f",
+      "current_project_license_record": "MIT project-owned scope",
+      "third_party_copy_identified": false,
+      "rights_confirmation": "maintainer declaration recorded; no external developer submissions declared; third-party exclusions remain",
+      "requested_permission": "new project-owned edition MIT; historical and third-party grants untouched",
+      "exception_or_contributor_record": null
+    },
+    {
+      "path": "tests/XG.UI.Tests/BetaSortUiTests.cs",
+      "sha256": "4f8d8cb8c45dad5baf7d0757baa5ebed09f3c3cffffe210be73ae06f1313366f",
+      "current_project_license_record": "MIT project-owned scope",
+      "third_party_copy_identified": false,
+      "rights_confirmation": "maintainer declaration recorded; no external developer submissions declared; third-party exclusions remain",
+      "requested_permission": "new project-owned edition MIT; historical and third-party grants untouched",
+      "exception_or_contributor_record": null
+    },
+    {
+      "path": "src/XG.Core/InstanceModAnalysis.cs",
+      "sha256": "35f8aad5d41d6a583eb5cb7966d93b0125f24919ca76211df4faf26695a8a8ba",
+      "current_project_license_record": "MIT project-owned scope",
+      "third_party_copy_identified": false,
+      "rights_confirmation": "maintainer declaration recorded; no external developer submissions declared; third-party exclusions remain",
+      "requested_permission": "new project-owned edition MIT; historical and third-party grants untouched",
+      "exception_or_contributor_record": null
+    },
+    {
+      "path": "src/XG.Core/ModCrashAnalysis.cs",
+      "sha256": "cba7cafb87acce29b14dccfc62e774219460484beed0433aef8b1a23414b814f",
+      "current_project_license_record": "MIT project-owned scope",
+      "third_party_copy_identified": false,
+      "rights_confirmation": "maintainer declaration recorded; no external developer submissions declared; third-party exclusions remain",
+      "requested_permission": "new project-owned edition MIT; historical and third-party grants untouched",
+      "exception_or_contributor_record": null
+    },
+    {
+      "path": "tests/XG.Tests/Beta3ModsTests.cs",
+      "sha256": "0b44b07df670be100389384bcbe3f2168324738246f6de92b04ee82a5cbc5102",
+      "current_project_license_record": "MIT project-owned scope",
+      "third_party_copy_identified": false,
+      "rights_confirmation": "maintainer declaration recorded; no external developer submissions declared; third-party exclusions remain",
+      "requested_permission": "new project-owned edition MIT; historical and third-party grants untouched",
+      "exception_or_contributor_record": null
+    },
+    {
+      "path": "src/XG.Core/ModVersionPolicy.cs",
+      "sha256": "0d670ad7b940110b835d04263e137efcb6a35d5ca9c9639685cc154eff562ea0",
+      "current_project_license_record": "MIT project-owned scope",
+      "third_party_copy_identified": false,
+      "rights_confirmation": "maintainer declaration recorded; no external developer submissions declared; third-party exclusions remain",
+      "requested_permission": "new project-owned edition MIT; historical and third-party grants untouched",
+      "exception_or_contributor_record": null
+    },
+    {
+      "path": "src/XGLauncher/ModUpdateChecks.cs",
+      "sha256": "c5ccc1909073292dc3929eda7ebb36c8694a19df433236ff284e20d88391d838",
+      "current_project_license_record": "MIT project-owned scope",
+      "third_party_copy_identified": false,
+      "rights_confirmation": "maintainer declaration recorded; no external developer submissions declared; third-party exclusions remain",
+      "requested_permission": "new project-owned edition MIT; historical and third-party grants untouched",
+      "exception_or_contributor_record": null
+    },
+    {
+      "path": "tests/XG.Tests/Beta4ModTests.cs",
+      "sha256": "2aff03875a242e57c324cdc871b78ebc41cc58ecba8f4cef9cfac2194fc2da5a",
+      "current_project_license_record": "MIT project-owned scope",
+      "third_party_copy_identified": false,
+      "rights_confirmation": "maintainer declaration recorded; no external developer submissions declared; third-party exclusions remain",
+      "requested_permission": "new project-owned edition MIT; historical and third-party grants untouched",
+      "exception_or_contributor_record": null
+    },
+    {
+      "path": "tests/XG.UI.Tests/Beta4UpdateUiTests.cs",
+      "sha256": "b311e5c7882e26a9d256b36f983f1415480238850a30c7bdcc98b3408d2837e9",
+      "current_project_license_record": "MIT project-owned scope",
+      "third_party_copy_identified": false,
+      "rights_confirmation": "maintainer declaration recorded; no external developer submissions declared; third-party exclusions remain",
+      "requested_permission": "new project-owned edition MIT; historical and third-party grants untouched",
+      "exception_or_contributor_record": null
+    },
+    {
+      "path": "src/XGLauncher/InstalledMods.cs",
+      "sha256": "81db808ba8e46e2be9f52abd3e6ee0d04eb36ff62364a81d0836016c7c07a10d",
+      "current_project_license_record": "MIT project-owned scope",
+      "third_party_copy_identified": false,
+      "rights_confirmation": "maintainer declaration recorded; no external developer submissions declared; third-party exclusions remain",
+      "requested_permission": "new project-owned edition MIT; historical and third-party grants untouched",
+      "exception_or_contributor_record": null
+    },
+    {
+      "path": "tests/XG.Tests/Beta5ModTests.cs",
+      "sha256": "afe7daa15ba1b39d954a7d8ee42b61a9a8ec85edb73cd4a3676e175391674986",
+      "current_project_license_record": "MIT project-owned scope",
+      "third_party_copy_identified": false,
+      "rights_confirmation": "maintainer declaration recorded; no external developer submissions declared; third-party exclusions remain",
+      "requested_permission": "new project-owned edition MIT; historical and third-party grants untouched",
+      "exception_or_contributor_record": null
+    },
+    {
+      "path": "tests/XG.UI.Tests/Beta5ModUiTests.cs",
+      "sha256": "71415ce72c8ba380440b29727d5200d8b558564009a711c734e1a3f898359e2d",
+      "current_project_license_record": "MIT project-owned scope",
+      "third_party_copy_identified": false,
+      "rights_confirmation": "maintainer declaration recorded; no external developer submissions declared; third-party exclusions remain",
+      "requested_permission": "new project-owned edition MIT; historical and third-party grants untouched",
+      "exception_or_contributor_record": null
+    },
+    {
+      "path": "src/XGLauncher/ModWorkspaceLayout.cs",
+      "sha256": "169c37177434403e10a75fc039c1ee04d120ba408ead222bf6f1ab1eb6cfa4e2",
+      "current_project_license_record": "MIT project-owned scope",
+      "third_party_copy_identified": false,
+      "rights_confirmation": "maintainer declaration recorded; no external developer submissions declared; third-party exclusions remain",
+      "requested_permission": "new project-owned edition MIT; historical and third-party grants untouched",
+      "exception_or_contributor_record": null
+    },
+    {
+      "path": "src/XGLauncher/ModResultPresentation.cs",
+      "sha256": "92e1b19090adcbd769051636374060ad8ded277fc068f42fa55cfed35a5cc930",
+      "current_project_license_record": "MIT project-owned scope",
+      "third_party_copy_identified": false,
+      "rights_confirmation": "maintainer declaration recorded; no external developer submissions declared; third-party exclusions remain",
+      "requested_permission": "new project-owned edition MIT; historical and third-party grants untouched",
+      "exception_or_contributor_record": null
+    },
+    {
+      "path": "tests/XG.UI.Tests/HotfixLayoutUiTests.cs",
+      "sha256": "4b8be1d5314048dc7589641f8006a655bce744dfac6624c698558aa6211fe01b",
+      "current_project_license_record": "MIT project-owned scope",
+      "third_party_copy_identified": false,
+      "rights_confirmation": "maintainer declaration recorded; no external developer submissions declared; third-party exclusions remain",
+      "requested_permission": "new project-owned edition MIT; historical and third-party grants untouched",
+      "exception_or_contributor_record": null
+    },
+    {
+      "path": "src/XGLauncher/GroupedMods.cs",
+      "sha256": "9d0e71189ddaf61d0d03716721cd8a34edf53a551a6f19aa7e8f327a89310893",
+      "current_project_license_record": "MIT project-owned scope",
+      "third_party_copy_identified": false,
+      "rights_confirmation": "maintainer declaration recorded; no external developer submissions declared; third-party exclusions remain",
+      "requested_permission": "new project-owned edition MIT; historical and third-party grants untouched",
+      "exception_or_contributor_record": null
+    },
+    {
+      "path": "src/XGLauncher/ModInstanceGroup.cs",
+      "sha256": "2a7d51cbc442fb763668ac4694820ff1fa63be89eaeb85c3c9608cff3c95fc40",
+      "current_project_license_record": "MIT project-owned scope",
+      "third_party_copy_identified": false,
+      "rights_confirmation": "maintainer declaration recorded; no external developer submissions declared; third-party exclusions remain",
+      "requested_permission": "new project-owned edition MIT; historical and third-party grants untouched",
+      "exception_or_contributor_record": null
+    },
+    {
+      "path": "src/XGLauncher/ModInstallTarget.cs",
+      "sha256": "5fa36932d47def55ef2b295451cf3c644148bddb94e0d08d43c78876a86be504",
+      "current_project_license_record": "MIT project-owned scope",
+      "third_party_copy_identified": false,
+      "rights_confirmation": "maintainer declaration recorded; no external developer submissions declared; third-party exclusions remain",
+      "requested_permission": "new project-owned edition MIT; historical and third-party grants untouched",
+      "exception_or_contributor_record": null
+    },
+    {
+      "path": "tests/XG.UI.Tests/InstanceUpdateTransactionsTests.cs",
+      "sha256": "289adf31d662beb020349b2e99a729eba0538227b68c785459cba5f624b7e0af",
+      "current_project_license_record": "MIT project-owned scope",
+      "third_party_copy_identified": false,
+      "rights_confirmation": "maintainer declaration recorded; no external developer submissions declared; third-party exclusions remain",
+      "requested_permission": "new project-owned edition MIT; historical and third-party grants untouched",
+      "exception_or_contributor_record": null
+    },
+    {
+      "path": "CHANGELOG.md",
+      "sha256": "6fdf1dc0fd7e09227d04a525fdc45dd187f9fa52421ff713f9d607ed98053875",
+      "current_project_license_record": "MIT project-owned scope",
+      "third_party_copy_identified": false,
+      "rights_confirmation": "maintainer declaration recorded; no external developer submissions declared; third-party exclusions remain",
+      "requested_permission": "new project-owned edition MIT; historical and third-party grants untouched",
+      "exception_or_contributor_record": null
+    },
+    {
+      "path": "tests/XG.UI.Tests/ReleasePolicyUiTests.cs",
+      "sha256": "12736954854fdd3a599b7060720ac6375d0f2997bf4968efe1ebbb7103bb72fd",
+      "current_project_license_record": "MIT project-owned scope",
+      "third_party_copy_identified": false,
+      "rights_confirmation": "maintainer declaration recorded; no external developer submissions declared; third-party exclusions remain",
+      "requested_permission": "new project-owned edition MIT; historical and third-party grants untouched",
+      "exception_or_contributor_record": null
     }
   ],
   "basis": "maintainer declaration in MAINTAINER-DECLARATION.md plus current source review; does not automatically license third-party works",
@@ -1802,5 +2027,6 @@
   "smart_import_note": "Project smart import scanners, reference registration, and shared dialog surfaces. Existing license text and third-party attribution retained. Recorded source hashes are an integrity check.",
   "account_import_ui_review_note": "Local incremental changes based solely on GitHub main 4e8a01ce7a1fd88e342b8967147ae0136a561e21; version 0.1.1 unchanged. No remote writes. Legal text and third-party qualifications unchanged.",
   "v012_local_note": "Incremental authorized local v0.1.2 development, verified baseline source ZIP; prior provenance and legal texts retained. No remote changes.",
-  "v013_source_note": "Source hashes refreshed for authorized UI fixes and release packaging under the existing license. Historical grants and third-party notices retained."
+  "v013_source_note": "Source hashes refreshed for authorized UI fixes and release packaging under the existing license. Historical grants and third-party notices retained.",
+  "v014_beta_note": "Local beta snapshot. Existing third-party resources, notices, and provenance assertions retain their prior scope."
 }

@@ -18,6 +18,7 @@ internal sealed class CatalogSurface : Grid
     private readonly ScrollViewer detailScroll = Scroll();
     public ObservableCollection<Func<Control>> Rows { get; } = [];
     public ListBox Results { get; }
+    internal ModResultPresentation Presentation { get; }
     public ContentControl Feedback { get; } = new() { IsVisible = false };
     public event Action? NearEnd;
 
@@ -35,10 +36,10 @@ internal sealed class CatalogSurface : Grid
     public event Action? DensityChanged;
     public bool Compact => IsDetailOpen || Bounds.Width < 660;
 
-    public CatalogSurface(Control header, Control filters, Control close, StackPanel detailContent)
+    public CatalogSurface(Control header, Control filters, Control close, StackPanel detailContent, bool alignDetailWithHeader = false)
     {
         Margin = new(18, 14);
-        RowDefinitions = new("Auto,*");
+        RowDefinitions = new(alignDetailWithHeader ? "*" : "Auto,*");
         Details = detailContent;
         Results = new ListBox
         {
@@ -53,6 +54,7 @@ internal sealed class CatalogSurface : Grid
         Results.Resources["ListBoxBorderThemeThickness"] = new Thickness(0);
         ScrollViewer.SetHorizontalScrollBarVisibility(Results, ScrollBarVisibility.Disabled);
         Results.ItemsPanel = new FuncTemplate<Panel?>(() => new VirtualizingStackPanel());
+        Presentation = new(Results, Rows);
         Results.AddHandler(ScrollViewer.ScrollChangedEvent, (_, e) =>
         {
             if (e.Source is ScrollViewer viewer && e.OffsetDelta.Y > 0 &&
@@ -60,9 +62,10 @@ internal sealed class CatalogSurface : Grid
                 NearEnd?.Invoke();
         });
         detail.Name = "CatalogDetailsFrame";
-        var resultsArea = new Grid { RowDefinitions = new RowDefinitions("*,Auto") };
+        var resultsArea = new Grid { RowDefinitions = new(alignDetailWithHeader ? "Auto,*,Auto" : "*,Auto") };
+        SetRow(Results, alignDetailWithHeader ? 1 : 0);
         resultsArea.Children.Add(Results);
-        SetRow(Feedback, 1);
+        SetRow(Feedback, alignDetailWithHeader ? 2 : 1);
         resultsArea.Children.Add(Feedback);
         columns.Children.Add(resultsArea);
         var detailGrid = new Grid { RowDefinitions = new("Auto,*") };
@@ -78,8 +81,9 @@ internal sealed class CatalogSurface : Grid
         var toolbar = new StackPanel { Spacing = 6, Margin = new(0, 0, 0, 10) };
         toolbar.Children.Add(header);
         toolbar.Children.Add(filters);
-        Children.Add(toolbar);
-        SetRow(columns, 1); Children.Add(columns);
+        if (alignDetailWithHeader) resultsArea.Children.Add(toolbar);
+        else { Children.Add(toolbar); SetRow(columns, 1); }
+        Children.Add(columns);
         SizeChanged += (_, _) => ApplyColumns();
     }
 

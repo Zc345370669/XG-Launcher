@@ -29,12 +29,14 @@ internal static class VerifiedTransfer
         gates.GetOrCreateValue(client).RunOwnedAsync(_ => operation());
 
     internal static async Task StageAsync(HttpClient http, Uri uri, string partial, long size, string checksum,
-        Action<long, long> progress, Action<string> state, CancellationToken token)
+        Action<long, long> progress, Action<string> state, CancellationToken token, bool isolated = false)
     {
         var identity = Path.GetFullPath(partial) + "|" + uri.AbsoluteUri + "|" + size + "|" + checksum;
         // 同一可信资源共享传输；等待者取消仅停止等待，底层操作继续供其他使用者复用。
         var gate = gates.GetOrCreateValue(http);
-        await SharedResourceCoordinator.RunAsync(identity, () => gate.RunOwnedAsync(async lifetime => {
+        Task DownloadAsync() => gate.RunOwnedAsync(async session => {
+            using var linked = isolated ? CancellationTokenSource.CreateLinkedTokenSource(session, token) : null;
+            var lifetime = linked?.Token ?? session;
             using var commit = await JavaInstallGate.EnterAsync(partial + ".transfer", lifetime);
             var record = partial + ".identity.json";
             var fingerprint = Convert.ToHexString(SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(identity)));
@@ -57,7 +59,9 @@ internal static class VerifiedTransfer
             catch { Save("Failed"); throw; }
             finally { gate.Leave(); }
             Save("Verified");
-        }),token);
+        });
+        if (isolated) await DownloadAsync();
+        else await SharedResourceCoordinator.RunAsync(identity, DownloadAsync, token);
     }
 
     private sealed record TransferIdentity(string Identity,string State);

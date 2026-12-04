@@ -33,7 +33,9 @@ internal static class DirectDownloadTests
             "metadata has not arrived: unstarted stages must not be drawn");
         if (screenshots != null) { Pump(); using var frame = window.CaptureRenderedFrame(); frame!.Save(Path.Combine(screenshots, "phase13-direct-download-waiting-fixture.png")); }
         Localizer.Set("en-US"); Pump();
-        var englishStageText = window.GetVisualDescendants().OfType<TextBlock>().Select(x => x.Text).Where(x => x != null && System.Text.RegularExpressions.Regex.IsMatch(x, "[\\u4e00-\\u9fff]")).ToArray();
+        var englishStageText = window.GetVisualDescendants().OfType<TextBlock>()
+            .Where(label => !label.GetVisualAncestors().OfType<Control>().Any(parent => parent.Name == "FullBrand"))
+            .Select(x => x.Text).Where(x => x != null && System.Text.RegularExpressions.Regex.IsMatch(x, "[\\u4e00-\\u9fff]")).ToArray();
         Check(englishStageText.Length == 0, "untranslated live task: " + string.Join(" | ", englishStageText));
         var id = model.Resources.MainJobs.Single().Id;
         model.Resources.Pause(id); Pump(); Check(model.Resources.IsPaused(id), "main pause not real");

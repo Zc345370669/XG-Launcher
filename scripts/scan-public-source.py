@@ -18,8 +18,10 @@ RULES = {
     'personal-path': rb'(?i)(?:[A-Z]:[\\/](?:Users|Documents and Settings)[\\/][A-Za-z0-9_. -]+|/(?:home|Users)/[A-Za-z0-9_.-]+|/workspace/scratch/[A-Za-z0-9]+)',
     'credential-literal': rb'''(?i)(?:client_secret|access_token|refresh_token|xsts_token|api_key|password|code_verifier)\s*["']?\s*[:=]\s*["'][^"'\r\n]{5,}["']''',
 }
-IGNORED = {'bin', 'obj', '.git', '.vs', '.idea', 'dist', 'data', 'minecraft', '.minecraft', '.xg-java-downloads', 'runtimes', 'backups', 'cache', 'logs', '__pycache__', '.pytest_cache'}
-BANNED_EXTENSIONS = {'.exe', '.dll', '.pdb', '.pfx', '.p12', '.pem', '.key', '.zip', '.7z', '.bak', '.tmp', '.log', '.pyc'}
+IGNORED = {'bin', 'obj', '.git', '.vs', '.idea', 'dist', 'data', 'minecraft', '.minecraft', '.xg-java-downloads', 'runtimes', 'backups', 'cache', 'logs',  '__pycache__', '.pytest_cache',
+           'Verification', 'artifacts', 'screenshots', 'test-reports', 'TestResults', 'release-staging',
+           '.xg-mod-stage', '.xg-mod-transaction', '.xg-mod-backups', 'mods', 'saves', 'resourcepacks', 'shaderpacks'}
+BANNED_EXTENSIONS = {'.exe', '.dll', '.pdb', '.pfx', '.p12', '.pem', '.key', '.zip', '.7z', '.bak', '.tmp', '.log', '.pyc', '.jar', '.rollback', '.part', '.etag', '.trx', '.coverage'}
 
 def scan(root, policy, strict=False, report_path=None):
     reviewed = {(r['path'], r['rule'], r['encoding'], r['digest']): r['reason'] for r in policy}
@@ -37,7 +39,7 @@ def scan(root, policy, strict=False, report_path=None):
             continue
         data = path.read_bytes()
         files.append({'path': relative, 'bytes': len(data), 'sha256': hashlib.sha256(data).hexdigest()})
-        if path.suffix.lower() in BANNED_EXTENSIONS or path.name.startswith('.env') and path.name != '.env.example' or any(name in path.name.lower() for name in ('microsoft-msal.bin', 'oauth-diagnostic', 'token-cache')) or path.name.lower() in ('accounts.json', 'tokens.json'):
+        if path.suffix.lower() in BANNED_EXTENSIONS or path.name.startswith('.env') and path.name != '.env.example' or any(name in path.name.lower() for name in ('microsoft-msal.bin', 'oauth-diagnostic', 'token-cache')) or path.name.lower() in ('accounts.json', 'tokens.json', 'credentials.json', 'mod-version-preference.json') or path.name.lower().endswith(('.jar.disabled', '.identity.json')):
             findings.append({'path': relative, 'rule': 'private-layout', 'status': 'blocked'})
         # Text sources plus printable UTF16 strings in resource/binary payloads.
         for encoding in ['utf-8', 'utf-16-le']:

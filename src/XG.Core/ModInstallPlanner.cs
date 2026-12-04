@@ -4,13 +4,19 @@ using System.Security.Cryptography;
 namespace XG.Core;
 
 public sealed record InstalledMod(string Path, ProjectVersion? Version);
-public sealed record ModInstallPlan(ProjectVersion[] Files, string[] Optional);
+public sealed record ModInstallPlan(ProjectVersion[] Files, string[] Optional)
+{
+    public ProjectVersion[] Satisfied { get; init; } = [];
+    public string[] Constraints { get; init; } = [];
+}
 
 /// <summary>
 /// 解析兼容版本与依赖关系，生成安装计划并检查冲突，不直接写入模组目录。
 /// </summary>
 public sealed class ModInstallPlanner(Modrinth catalog)
 {
+    private readonly Dictionary<(string Project, string Game, string Loader), ProjectVersion[]> versionCache = [];
+    private readonly Dictionary<string, ProjectVersion> exact = new(StringComparer.Ordinal);
     public static bool Compatible(ProjectVersion value, Instance instance) =>
         value.GameVersions.Contains(instance.Version, StringComparer.OrdinalIgnoreCase) &&
         value.Loaders.Contains(instance.Loader, StringComparer.OrdinalIgnoreCase);
@@ -41,76 +47,130 @@ public sealed class ModInstallPlanner(Modrinth catalog)
     /// <param name="instance">用于游戏版本及加载器兼容检查的实例。</param>
     /// <param name="installed">已识别的本地模组文件与版本信息。</param>
     /// <param name="token">取消查询与依赖遍历的令牌。</param>
+    /// <param name="excluded">重试时排除的 Modrinth 版本 ID。</param>
     /// <returns>按依赖解析顺序排列的文件计划及可选依赖提示。</returns>
     public async Task<ModInstallPlan> PlanAsync(Project root, ProjectVersion chosen, Instance instance,
-        IReadOnlyList<InstalledMod> installed, CancellationToken token)
+        IReadOnlyList<InstalledMod> installed, CancellationToken token, IReadOnlySet<string>? excluded = null)
     {
-        var resolved = new Dictionary<string, ProjectVersion>(StringComparer.Ordinal);
-        var order = new List<ProjectVersion>();
-        var optional = new HashSet<string>(StringComparer.Ordinal);
-        var provided = installed.Where(item => !item.Path.EndsWith(".disabled", StringComparison.OrdinalIgnoreCase)).ToArray();
-        await VisitAsync(chosen, root.Id);
-        var proposed = order.Select(value => new InstalledMod(value.File.Name, value)).Concat(provided).ToArray();
-        foreach (var item in resolved.Values)
-            foreach (var conflict in item.Dependencies.Where(x => x.Type == "incompatible"))
-                if (proposed.Any(other => other.Version?.Id != item.Id && Matches(conflict, other)))
-                    throw new InvalidOperationException("检测到不兼容模组：" + conflict);
-        foreach (var other in provided)
-            if (other.Version?.Dependencies.Any(conflict => conflict.Type == "incompatible" &&
-                order.Any(candidate => candidate.Id != other.Version.Id && Matches(conflict, new InstalledMod(candidate.File.Name, candidate)))) == true)
-                throw new InvalidOperationException("已安装模组声明与此安装计划不兼容：" + FileName(other.Path));
+        if (chosen.ProjectId.Length > 0 && chosen.ProjectId != root.Id)
+            throw new ModCandidateRejected("版本返回了不同的 Modrinth 项目身份。");
+        return await PlanManyAsync([chosen with { ProjectId = root.Id }], instance, installed, token, excluded);
+    }
+
+    public async Task<ModInstallPlan> PlanManyAsync(IReadOnlyList<ProjectVersion> roots, Instance instance,
+        IReadOnlyList<InstalledMod> installed, CancellationToken token, IReadOnlySet<string>? excluded = null)
+    {
+        var selected = roots.ToDictionary(v => v.ProjectId, StringComparer.Ordinal);
+        var active = installed.Where(x => !x.Path.EndsWith(".disabled", StringComparison.OrdinalIgnoreCase)).ToArray();
+        var edges = new Dictionary<string, List<string>>();
+        var reason = "无法解析依赖组合。";
+        var attempts = 0;
+        if (roots.Any(v => !Allowed(v, v.ProjectId)) ||
+            !await Resolve(roots.SelectMany(v => v.Dependencies.Where(d => d.Type == "required").Select(d => (v.ProjectId, d))).ToArray(), 0))
+            throw new ModCandidateRejected(reason);
+        var sequence = Order();
+        var files = sequence.Where(v => !active.Any(x => x.Version?.Id == v.Id)).ToArray();
+        var optional = sequence.SelectMany(v => v.Dependencies).Where(d => d.Type == "optional" && !active.Any(x => Matches(d, x)))
+            .Select(d => d.ToString()).Distinct().ToArray();
         var targets = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        foreach (var item in order)
+        foreach (var item in files)
         {
             Downloads.Validate(item.File);
             if (!item.File.Name.EndsWith(".jar", StringComparison.OrdinalIgnoreCase) || !targets.Add(item.File.Name) ||
-                installed.Any(existing => FileName(existing.Path).Equals(item.File.Name, StringComparison.OrdinalIgnoreCase)))
-                throw new InvalidOperationException($"模组文件不适用或文件名冲突：{item.File.Name}");
+                installed.Any(x => FileName(x.Path).Equals(item.File.Name, StringComparison.OrdinalIgnoreCase)))
+                throw new InvalidOperationException("模组文件名冲突：" + item.File.Name);
         }
-        return new ModInstallPlan(order.ToArray(), optional.ToArray());
+        return new(files, optional)
+        {
+            Satisfied = sequence.Except(files).ToArray(),
+            Constraints = sequence.SelectMany(v => v.Dependencies.Where(d => d.Type == "required")
+                .Select(d => $"{v.ProjectId} {v.Number} → {d}")).Distinct().ToArray()
+        };
 
-        async Task VisitAsync(ProjectVersion version, string projectId)
+        bool Allowed(ProjectVersion candidate, string id)
+        {
+            if (id.Length > 0 && excluded?.Contains(candidate.Id) != true && (candidate.ProjectId.Length == 0 || candidate.ProjectId == id) &&
+                Compatible(candidate, instance) && !installed.Any(i => i.Version?.ProjectId == id &&
+                    (i.Version.Id != candidate.Id || !active.Contains(i)))) return true;
+            reason = "与目标实例不兼容、依赖版本冲突或已有禁用文件：" + id + " " + candidate.Number;
+            return false;
+        }
+
+        async Task<bool> Resolve((string Owner, ModDependency Dep)[] pending, int index)
         {
             token.ThrowIfCancellationRequested();
-            if (projectId.Length == 0 || !Compatible(version, instance) || version.ProjectId.Length > 0 && version.ProjectId != projectId)
-                throw new InvalidOperationException("模组版本与目标实例或指定项目不兼容：" + version.Number);
-            if (resolved.TryGetValue(projectId, out var previous))
+            if (++attempts > 2000 || pending.Length > 512 || selected.Count > 100)
+                throw new InvalidOperationException("依赖组合超过安全搜索限制。");
+            if (index == pending.Length)
             {
-                if (previous.Id != version.Id) throw new InvalidOperationException("依赖版本冲突：" + projectId);
-                return;
+                var all = selected.Values.Select(v => new InstalledMod(v.File.Name, v)).Concat(active).ToArray();
+                if (all.Any(v => v.Version?.Dependencies.Any(d => d.Type == "incompatible" &&
+                    all.Any(other => other.Version?.Id != v.Version.Id && Matches(d, other))) == true))
+                { reason = "检测到不兼容模组（Modrinth 声明）。"; return false; }
+                try { _ = Order(); return true; }
+                catch (InvalidOperationException e) { reason = e.Message; return false; }
             }
-            if (resolved.Count >= 100) throw new InvalidOperationException("依赖项过多，请分批核对。");
-            resolved.Add(projectId, version);
-            var already = installed.Where(item => item.Version?.ProjectId == projectId).ToArray();
-            if (already.Any(item => item.Version?.Id != version.Id || item.Path.EndsWith(".disabled", StringComparison.OrdinalIgnoreCase)))
-                throw new InvalidOperationException("目标实例已有同项目的其他版本或禁用文件：" + projectId);
+            var (owner, dep) = pending[index];
+            var present = active.Where(i => Matches(dep, i) && i.Version is { } v && Compatible(v, instance))
+                .Select(i => i.Version!).ToArray();
+            var id = dep.ProjectId;
+            ProjectVersion? pinned = null;
+            if (dep.VersionId.Length != 0)
+            {
+                pinned = present.FirstOrDefault();
+                if (pinned == null && !exact.TryGetValue(dep.VersionId, out pinned))
+                    exact[dep.VersionId] = pinned = await catalog.VersionAsync(dep.VersionId, token);
+                if (id.Length == 0) id = pinned.ProjectId;
+            }
+            if (id.Length == 0) { reason = "无法确认必要前置的项目身份：" + dep; return false; }
+            if (!edges.TryGetValue(owner, out var children)) edges[owner] = children = [];
+            children.Add(id);
+            var success = false;
+            try
+            {
+                if (selected.TryGetValue(id, out var current))
+                {
+                    if (pinned == null || current.Id == pinned.Id) return success = await Resolve(pending, index + 1);
+                    reason = "依赖版本约束冲突：" + dep;
+                    return false;
+                }
+                ProjectVersion[] candidates;
+                if (pinned != null) candidates = [pinned];
+                else if (present.Length > 0) candidates = present;
+                else if (!versionCache.TryGetValue((id, instance.Version, instance.Loader), out candidates!))
+                    versionCache[(id, instance.Version, instance.Loader)] = candidates = ModVersionPolicy.Candidates(
+                        await catalog.VersionsAsync(new(id, "", "", "", "", null, 0, false), instance, token), instance).Take(64).ToArray();
+                if (candidates.Length == 0) reason = "未找到兼容的必要前置：" + dep;
+                foreach (var v in candidates)
+                {
+                    if (!Allowed(v, id) || v.Channel != ModChannel.Release && !present.Any(x => x.Id == v.Id))
+                    { reason = "没有可自动安装的兼容正式版前置：" + id; continue; }
+                    selected[id] = v;
+                    if (await Resolve([.. pending, .. v.Dependencies.Where(d => d.Type == "required").Select(d => (id, d))], index + 1))
+                        return success = true;
+                    selected.Remove(id);
+                }
+                return false;
+            }
+            finally { if (!success) children.RemoveAt(children.Count - 1); }
+        }
 
-            foreach (var dependency in version.Dependencies)
+        List<ProjectVersion> Order()
+        {
+            var sequence = new List<ProjectVersion>();
+            var path = new HashSet<string>();
+            var seen = new HashSet<string>();
+            foreach (var root in roots) Walk(root.ProjectId);
+            return sequence;
+            void Walk(string id)
             {
-                if (dependency.Type == "optional")
-                {
-                    if (!provided.Any(other => Matches(dependency, other))) optional.Add(dependency.ToString());
-                    continue;
-                }
-                if (dependency.Type != "required") continue;
-                if (provided.Any(item => Matches(dependency, item) && item.Version is { } existing && Compatible(existing, instance)))
-                    continue;
-                if (dependency.VersionId.Length > 0)
-                {
-                    var exact = await catalog.VersionAsync(dependency.VersionId, token);
-                    await VisitAsync(exact, dependency.ProjectId.Length > 0 ? dependency.ProjectId : exact.ProjectId);
-                }
-                else if (dependency.ProjectId.Length > 0)
-                {
-                    if (resolved.ContainsKey(dependency.ProjectId)) continue;
-                    var target = new Project(dependency.ProjectId, "", "", "", "", null, 0, false);
-                    var compatible = (await catalog.VersionsAsync(target, instance, token)).FirstOrDefault(x => Compatible(x, instance));
-                    await VisitAsync(compatible ?? throw new InvalidOperationException("无兼容依赖版本：" + dependency), dependency.ProjectId);
-                }
-                else if (!provided.Any(item => Matches(dependency, item)))
-                    throw new InvalidOperationException("缺少无法在 Modrinth 解析的本地依赖：" + dependency);
+                if (seen.Contains(id)) return;
+                if (!path.Add(id)) throw new InvalidOperationException("检测到循环依赖：" + id);
+                foreach (var child in edges.GetValueOrDefault(id) ?? []) Walk(child);
+                path.Remove(id);
+                seen.Add(id);
+                sequence.Add(selected[id]);
             }
-            if (already.Length == 0) order.Add(version);
         }
     }
 
@@ -124,6 +184,6 @@ public sealed class ModInstallPlanner(Modrinth catalog)
     {
         if (dependency.VersionId.Length > 0) return item.Version?.Id == dependency.VersionId;
         if (dependency.ProjectId.Length > 0) return item.Version?.ProjectId == dependency.ProjectId;
-        return dependency.FileName.Length > 0 && FileName(item.Path).Equals(dependency.FileName, StringComparison.OrdinalIgnoreCase);
+        return false;
     }
 }
